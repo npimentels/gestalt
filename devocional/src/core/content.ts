@@ -61,3 +61,17 @@ export function paragrafos(texto: string): string[] {
     .map((p) => p.trim())
     .filter(Boolean);
 }
+
+/**
+ * Envolve o versículo em aspas “ ”. Aspas que já existem dentro dele
+ * viram aspas simples ‘ ’ (convenção do português para citação dentro de citação).
+ */
+export function citar(versiculo: string): string {
+  let abre = true;
+  const interno = versiculo
+    .trim()
+    .replace(/[“]/g, '‘')
+    .replace(/[”]/g, '’')
+    .replace(/"/g, () => ((abre = !abre) ? '’' : '‘'));
+  return `“${interno}”`;
+}

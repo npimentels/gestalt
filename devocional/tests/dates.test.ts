@@ -75,3 +75,12 @@ describe('conteúdo', () => {
     expect(sanitizeLivro({ '99-99': {}, '09-10': { titulo: 'x' } })).toEqual({});
   });
 });
+
+describe('citar versículo', () => {
+  it('envolve em aspas e troca as internas por simples', async () => {
+    const { citar } = await import('../src/core/content');
+    expect(citar('Deus me fez esquecer.')).toBe('“Deus me fez esquecer.”');
+    expect(citar('ouviu uma voz: “Saulo, Saulo?”')).toBe('“ouviu uma voz: ‘Saulo, Saulo?’”');
+    expect(citar('disse: "Vem"')).toBe('“disse: ‘Vem’”');
+  });
+});

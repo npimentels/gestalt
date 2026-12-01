@@ -1,5 +1,5 @@
 import { formatDiaMes, weekday, type ISODate } from '../core/dates';
-import { carregarLivro, devocionalDoDia, type Devocional } from '../core/content';
+import { carregarLivro, citar, devocionalDoDia, type Devocional } from '../core/content';
 import {
   calcularSequencia,
   lidoNoPrazo,
@@ -36,7 +36,7 @@ function cardHTML(dev: Devocional | null, data: ISODate): string {
         aria-label="${fav ? 'Remover dos favoritos' : 'Favoritar'}" aria-pressed="${fav}">${icons.heart}</button>
     </div>
     <h2 class="dev-title">${esc(dev.titulo)}</h2>
-    <p class="verse">“${esc(dev.versiculo)}”</p>
+    <p class="verse">${esc(citar(dev.versiculo))}</p>
     <p class="ref">${esc(dev.referencia)}</p>
     <button type="button" class="btn btn-primary btn-block" data-ler>
       Ler devocional ${icons.arrowRight}

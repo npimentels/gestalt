@@ -6,7 +6,7 @@ import {
   weekday,
   type ISODate,
 } from '../core/dates';
-import { carregarLivro, devocionalDoDia, paragrafos } from '../core/content';
+import { carregarLivro, citar, devocionalDoDia, paragrafos } from '../core/content';
 import { alternarFavorito, atualizarHoje, isFavorito, registrarLeitura, state } from '../core/state';
 import { capitalize, esc, html, replayClass } from './dom';
 import { icons } from './icons';
@@ -45,7 +45,7 @@ export function readerView(data: ISODate): View {
             <h1 class="reader-title">${esc(dev.titulo)}</h1>
             <p class="reader-date">${capitalize(weekday(data))}, ${formatDataLonga(data)}</p>
             <blockquote class="epigraph">
-              <p>“${esc(dev.versiculo)}”</p>
+              <p>${esc(citar(dev.versiculo))}</p>
               <cite>${esc(dev.referencia)}</cite>
             </blockquote>
             <div class="reading">
