@@ -14,6 +14,7 @@ export const KEYS = {
   favoritos: 'favoritos',
   audience: 'audience',
   tema: 'tema',
+  tamanhoTexto: 'tamanho_texto',
 } as const;
 
 export class PreferencesStore implements KeyValueStore {

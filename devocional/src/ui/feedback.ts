@@ -6,7 +6,7 @@ let balaoTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Mostra um balão acima do elemento; some sozinho em ~1,4s. */
 export function mostrarBalao(alvo: Element, texto: string, ms = 1400) {
-  esconderBalao();
+  esconderBalao(true);
   const b = document.createElement('div');
   b.className = 'balloon';
   b.setAttribute('role', 'status');
@@ -27,11 +27,15 @@ export function mostrarBalao(alvo: Element, texto: string, ms = 1400) {
   balaoTimer = setTimeout(esconderBalao, ms);
 }
 
-export function esconderBalao() {
+export function esconderBalao(imediato = false) {
   clearTimeout(balaoTimer);
   if (!balao) return;
   const b = balao;
   balao = null;
+  if (imediato) {
+    b.remove();
+    return;
+  }
   b.classList.remove('show');
   setTimeout(() => b.remove(), 200);
 }

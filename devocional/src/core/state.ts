@@ -1,5 +1,6 @@
 import { todayISO, type ISODate } from './dates';
 import { getStore, KEYS } from './storage';
+import { ESCALA_PADRAO, nivelValido } from './textsize';
 import { marcarLido, PUBLICOS, type Leituras, type Publico } from './reading';
 
 export type Tema = 'claro' | 'escuro' | 'auto';
@@ -10,6 +11,8 @@ export interface AppState {
   tema: Tema;
   leituras: Leituras;
   favoritos: ISODate[];
+  /** Índice em ESCALAS (tamanho do texto de leitura). */
+  tamanhoTexto: number;
 }
 
 export const state: AppState = {
@@ -18,6 +21,7 @@ export const state: AppState = {
   tema: 'auto',
   leituras: {},
   favoritos: [],
+  tamanhoTexto: ESCALA_PADRAO,
 };
 
 type Listener = () => void;
@@ -30,12 +34,14 @@ const emit = () => listeners.forEach((fn) => fn());
 
 export async function carregarEstado(): Promise<void> {
   const s = getStore();
-  const [leituras, favoritos, publico, tema] = await Promise.all([
+  const [leituras, favoritos, publico, tema, tamanho] = await Promise.all([
     s.get<Leituras>(KEYS.leituras),
     s.get<ISODate[]>(KEYS.favoritos),
     s.get<Publico>(KEYS.audience),
     s.get<Tema>(KEYS.tema),
+    s.get<number>(KEYS.tamanhoTexto),
   ]);
+  state.tamanhoTexto = nivelValido(tamanho);
   state.leituras = leituras && typeof leituras === 'object' ? leituras : {};
   state.favoritos = Array.isArray(favoritos) ? favoritos : [];
   state.publico = publico && PUBLICOS.includes(publico) ? publico : 'adulto';
@@ -54,6 +60,11 @@ export async function setTema(t: Tema) {
   state.tema = t;
   await getStore().set(KEYS.tema, t);
   emit();
+}
+
+export async function setTamanhoTexto(nivel: number) {
+  state.tamanhoTexto = nivelValido(nivel);
+  await getStore().set(KEYS.tamanhoTexto, state.tamanhoTexto);
 }
 
 /** Registra a leitura de um dia (a data de leitura é sempre a de hoje, pelo relógio real). */

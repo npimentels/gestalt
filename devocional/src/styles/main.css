@@ -29,6 +29,8 @@
   --shadow: 0 1px 2px rgba(40, 32, 20, 0.04), 0 8px 24px rgba(40, 32, 20, 0.05);
   --shadow-nav: 0 10px 30px rgba(0, 0, 0, 0.22);
 
+  --read-scale: 1;
+
   --r-card: 22px;
   --r-btn: 999px;
 
@@ -602,10 +604,56 @@ svg {
   margin: -8px -10px 16px;
 }
 
+.reader-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.size-ctl {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.size-ctl button {
+  width: 48px;
+  height: 44px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.size-ctl button + button {
+  box-shadow: inset 1px 0 0 var(--line);
+}
+
+.size-ctl button:active:not(:disabled) {
+  background: var(--surface);
+}
+
+.size-ctl button:disabled {
+  opacity: 0.3;
+}
+
+.size-ctl [data-size='-1'] svg {
+  width: 20px;
+  height: 20px;
+}
+
+.size-ctl [data-size='1'] svg {
+  width: 26px;
+  height: 26px;
+}
+
 .reader-title {
   font-family: var(--font-read);
   font-weight: 600;
-  font-size: 29px;
+  font-size: calc(29px * (1 + (var(--read-scale) - 1) * 0.6));
   line-height: 1.22;
   letter-spacing: -0.015em;
   margin: 16px 0 8px;
@@ -626,21 +674,21 @@ svg {
 .epigraph p {
   font-family: var(--font-read);
   font-style: italic;
-  font-size: 17px;
+  font-size: calc(17px * var(--read-scale));
   line-height: 1.6;
   margin-bottom: 8px;
 }
 
 .epigraph cite {
   font-style: normal;
-  font-size: 13px;
+  font-size: calc(13px * var(--read-scale));
   font-weight: 600;
   color: var(--text-2);
 }
 
 .reading p {
   font-family: var(--font-read);
-  font-size: 15.5px;
+  font-size: calc(15.5px * var(--read-scale));
   line-height: 1.8;
   margin-bottom: 1.15em;
   hyphens: auto;

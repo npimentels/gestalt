@@ -7,7 +7,8 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { iniciarDayWatch } from './core/daywatch';
-import { carregarEstado } from './core/state';
+import { aplicarEscala } from './core/textsize';
+import { carregarEstado, state } from './core/state';
 import { esconderBalao } from './ui/feedback';
 import { historyView } from './ui/history';
 import { homeView } from './ui/home';
@@ -44,6 +45,7 @@ function renderRota() {
 
 async function iniciar() {
   await carregarEstado();
+  aplicarEscala(state.tamanhoTexto);
   iniciarTema();
   document.body.append(montarNav(), montarMenu());
   onRota(renderRota);
