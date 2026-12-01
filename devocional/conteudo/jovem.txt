@@ -1,0 +1,7 @@
+=== 09-10 ===
+categoria: COLE AQUI
+titulo: COLE AQUI
+versiculo: COLE AQUI
+referencia: COLE AQUI
+texto:
+COLE AQUI

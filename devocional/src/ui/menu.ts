@@ -1,0 +1,101 @@
+import { setTema, state, type Tema } from '../core/state';
+import { exportarHistorico, restaurarBackup } from './backup-ui';
+import { icons } from './icons';
+import { aplicarTema } from './theme';
+
+const TEMAS: { id: Tema; label: string }[] = [
+  { id: 'claro', label: 'Claro' },
+  { id: 'escuro', label: 'Escuro' },
+  { id: 'auto', label: 'Auto' },
+];
+
+let raiz: HTMLElement;
+let aberto = false;
+let focoAnterior: HTMLElement | null = null;
+
+export const menuAberto = () => aberto;
+
+export function montarMenu(): HTMLElement {
+  raiz = document.createElement('div');
+  raiz.className = 'drawer-root';
+  raiz.innerHTML = `
+    <div class="drawer-backdrop" data-close></div>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1">
+      <div class="drawer-head">
+        <h2>Menu</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar menu">${icons.close}</button>
+      </div>
+
+      <p class="drawer-label" id="lbl-tema">Tema</p>
+      <div class="segmented" role="radiogroup" aria-labelledby="lbl-tema">
+        ${TEMAS.map(
+          (t) => `<button type="button" role="radio" data-tema="${t.id}">${t.label}</button>`,
+        ).join('')}
+      </div>
+
+      <p class="drawer-label">Dados</p>
+      <div class="drawer-list">
+        <button type="button" class="drawer-item" data-acao="exportar">${icons.share}<span>Exportar histórico</span></button>
+        <button type="button" class="drawer-item" data-acao="restaurar">${icons.restore}<span>Restaurar backup</span></button>
+      </div>
+
+      <p class="drawer-label">Sobre o app</p>
+      <div class="drawer-about">
+        ${icons.info}
+        <div>
+          <strong>Devocional</strong>
+          <span>Versão ${__APP_VERSION__} · uso pessoal, funciona offline</span>
+        </div>
+      </div>
+    </aside>`;
+
+  raiz.addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-close]')) return fecharMenu();
+    const tema = t.closest<HTMLElement>('[data-tema]');
+    if (tema) {
+      await setTema(tema.dataset.tema as Tema);
+      aplicarTema();
+      sincronizar();
+      return;
+    }
+    const acao = t.closest<HTMLElement>('[data-acao]')?.dataset.acao;
+    if (acao === 'exportar') {
+      fecharMenu();
+      await exportarHistorico();
+    } else if (acao === 'restaurar') {
+      fecharMenu();
+      restaurarBackup();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (aberto && e.key === 'Escape') fecharMenu();
+  });
+  return raiz;
+}
+
+function sincronizar() {
+  raiz.querySelectorAll<HTMLElement>('[data-tema]').forEach((b) => {
+    const on = b.dataset.tema === state.tema;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-checked', String(on));
+  });
+}
+
+export function abrirMenu() {
+  if (aberto) return;
+  aberto = true;
+  focoAnterior = document.activeElement as HTMLElement | null;
+  sincronizar();
+  raiz.classList.add('open');
+  document.body.classList.add('no-scroll');
+  raiz.querySelector<HTMLElement>('.drawer')?.focus();
+}
+
+export function fecharMenu() {
+  if (!aberto) return;
+  aberto = false;
+  raiz.classList.remove('open');
+  document.body.classList.remove('no-scroll');
+  focoAnterior?.focus?.();
+}

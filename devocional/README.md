@@ -1,0 +1,71 @@
+# Devocional
+
+App pessoal de leitura diária de devocionais. Vite + TypeScript (sem framework de UI) + Capacitor (Android).
+100% offline: sem login, sem backend, sem rede. A fonte Lora vem embutida no app.
+
+## Rodar no navegador
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # testes (Vitest)
+npm run build      # gera dist/
+```
+
+## Adicionar devocionais
+
+1. Edite `conteudo/adulto.txt`, `conteudo/jovem.txt` ou `conteudo/mulher.txt`:
+
+   ```
+   === 09-11 ===
+   categoria: Fé
+   titulo: Título do dia
+   versiculo: Texto do versículo, sem a referência.
+   referencia: Provérbios 3:5
+   texto:
+   Primeiro parágrafo (pode ter "aspas" à vontade).
+
+   Segundo parágrafo, separado por uma linha em branco.
+   ```
+
+   - A chave é `MM-DD`, sem ano. `02-29` só aparece em anos bissextos.
+   - Dentro de qualquer arquivo, `### JOVEM` ou `### MULHER` muda o público dos blocos seguintes.
+   - Blocos com "COLE AQUI", campos faltando ou datas inválidas são ignorados, com aviso.
+2. Rode `npm run importar`. Os JSONs em `src/data/` são **mesclados**: a mesma data é sobrescrita e o resto fica como está.
+3. Rode `npm run android` para levar o conteúdo novo ao app (veja abaixo).
+
+## Android (APK)
+
+Requisitos: **Node 24+** (a CLI do Capacitor 9 exige) e Android Studio (que já traz SDK e JDK).
+
+```bash
+npm run android            # build + npx cap sync android
+npx cap open android       # abre no Android Studio
+```
+
+- **No celular, via cabo:** ative "Depuração USB" nas opções de desenvolvedor, conecte o aparelho e clique em ▶ Run no Android Studio.
+  Ou use `npx cap run android`.
+- **APK para instalar:** no Android Studio, *Build → Build App Bundle(s) / APK(s) → Build APK(s)*.
+  Ou, no terminal: `cd android && ./gradlew assembleDebug`. O arquivo sai em
+  `android/app/build/outputs/apk/debug/app-debug.apk`. Copie para o celular e instale
+  (é preciso permitir "instalar apps de fontes desconhecidas").
+
+## Estrutura
+
+```
+conteudo/          textos simples (entrada do importador)
+scripts/           parser.mjs (puro, testado) e importar.mjs (CLI)
+src/data/          adulto.json, jovem.json, mulher.json (chave "MM-DD")
+src/core/          datas, storage, leitura/sequência, conteúdo, backup, estado, virada do dia
+src/ui/            telas (home, reader, history), menu, nav, balões/toast/diálogo, ícones
+src/styles/        main.css (variáveis de tema claro/escuro)
+tests/             Vitest
+android/           projeto nativo gerado pelo Capacitor
+```
+
+## Dados
+
+Ficam no `@capacitor/preferences`, nas chaves `leituras`, `favoritos`, `audience` e `tema`
+(a interface está em `src/core/storage.ts`). A sequência nunca é salva: é calculada ao abrir o app.
+No menu, *Exportar histórico* gera `devocional-backup-AAAA-MM-DD.json`; *Restaurar backup* valida o arquivo
+e pede confirmação antes de substituir os dados.

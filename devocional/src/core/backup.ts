@@ -1,0 +1,83 @@
+import { isValidISO, type ISODate } from './dates';
+import { PUBLICOS, type Leituras, type Publico } from './reading';
+
+export const BACKUP_VERSAO = 1;
+
+export interface Backup {
+  versao: number;
+  exportado_em: string;
+  leituras: Leituras;
+  favoritos: ISODate[];
+}
+
+export function montarBackup(leituras: Leituras, favoritos: ISODate[], agora = new Date()): Backup {
+  return {
+    versao: BACKUP_VERSAO,
+    exportado_em: agora.toISOString(),
+    leituras,
+    favoritos: [...favoritos].sort(),
+  };
+}
+
+export function nomeArquivoBackup(hoje: ISODate): string {
+  return `devocional-backup-${hoje}.json`;
+}
+
+export type ResultadoValidacao =
+  | { ok: true; backup: Backup }
+  | { ok: false; erro: string };
+
+/**
+ * Valida o conteúdo de um arquivo de backup. Não altera nada:
+ * só devolve um objeto limpo se TUDO estiver correto.
+ */
+export function validarBackup(texto: string): ResultadoValidacao {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(texto);
+  } catch {
+    return { ok: false, erro: 'O arquivo não é um JSON válido.' };
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, erro: 'Formato de backup não reconhecido.' };
+  }
+  const o = raw as Record<string, unknown>;
+  if (typeof o.versao !== 'number') return { ok: false, erro: 'Backup sem versão.' };
+  if (o.versao > BACKUP_VERSAO) {
+    return { ok: false, erro: 'Backup criado por uma versão mais nova do app.' };
+  }
+  if (!o.leituras || typeof o.leituras !== 'object' || Array.isArray(o.leituras)) {
+    return { ok: false, erro: 'Backup sem histórico de leituras.' };
+  }
+  if (!Array.isArray(o.favoritos)) return { ok: false, erro: 'Backup sem lista de favoritos.' };
+
+  const leituras: Leituras = {};
+  for (const [data, r] of Object.entries(o.leituras as Record<string, unknown>)) {
+    if (!isValidISO(data)) return { ok: false, erro: `Data inválida no histórico: ${data}` };
+    const reg = r as Record<string, unknown> | null;
+    if (
+      !reg ||
+      typeof reg !== 'object' ||
+      typeof reg.lido !== 'boolean' ||
+      !isValidISO(reg.lido_em) ||
+      !PUBLICOS.includes(reg.publico as Publico)
+    ) {
+      return { ok: false, erro: `Registro inválido no dia ${data}.` };
+    }
+    leituras[data] = { lido: reg.lido, lido_em: reg.lido_em, publico: reg.publico as Publico };
+  }
+  const favoritos: ISODate[] = [];
+  for (const f of o.favoritos) {
+    if (!isValidISO(f)) return { ok: false, erro: `Favorito inválido: ${String(f)}` };
+    if (!favoritos.includes(f)) favoritos.push(f);
+  }
+  return {
+    ok: true,
+    backup: {
+      versao: o.versao,
+      exportado_em: typeof o.exportado_em === 'string' ? o.exportado_em : '',
+      leituras,
+      favoritos: favoritos.sort(),
+    },
+  };
+}
