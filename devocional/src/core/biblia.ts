@@ -1,4 +1,5 @@
 import indice from '../data/biblia/index.json';
+import { isValidISO, type ISODate } from './dates';
 
 /** Livro da Bíblia (índice estático, pequeno). */
 export interface LivroBiblia {
@@ -41,16 +42,21 @@ export async function carregarTextoLivro(id: string): Promise<TextoLivro | null>
 export interface PosBiblia {
   livro: string;
   cap: number;
+  /** versículo em que a leitura parou (primeiro visível na tela) */
+  verso?: number;
+  /** dia da última leitura */
+  em?: ISODate;
 }
-
 export function posValida(p: unknown): p is PosBiblia {
   if (!p || typeof p !== 'object') return false;
   const o = p as Record<string, unknown>;
   const l = typeof o.livro === 'string' ? livroPorId(o.livro) : null;
-  return !!l && Number.isInteger(o.cap) && (o.cap as number) >= 1 && (o.cap as number) <= l.caps;
+  if (!l || !Number.isInteger(o.cap) || (o.cap as number) < 1 || (o.cap as number) > l.caps) return false;
+  if (o.verso !== undefined && (!Number.isInteger(o.verso) || (o.verso as number) < 1)) return false;
+  if (o.em !== undefined && !isValidISO(o.em)) return false;
+  return true;
 }
 
-/** Capítulo anterior/seguinte, atravessando livros (Malaquias 4 → Mateus 1). */
 export function vizinho(livro: string, cap: number, delta: -1 | 1): PosBiblia | null {
   const i = LIVROS.findIndex((l) => l.id === livro);
   if (i < 0) return null;

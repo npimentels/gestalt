@@ -50,6 +50,10 @@ node scripts/biblia.mjs caminho/para/por-blivre.usfx.xml
 Na Bíblia, toque em um ou mais versículos para grifar (amarelo, verde, azul ou rosa), remover o grifo ou copiar.
 Os grifos ficam em "Meus grifos" e entram no backup.
 
+A tela inicial mostra o **versículo do dia** (rodízio diário da lista em `src/core/versiculo-dia.ts`;
+para trocar ou incluir versículos, edite a lista — os testes conferem se cada um existe no texto) e
+**Continue na Bíblia**, com o versículo em que a leitura parou (o primeiro visível na tela ao rolar).
+
 ## Android (APK)
 
 Requisitos: **Node 24+** (a CLI do Capacitor 9 exige) e Android Studio (que já traz SDK e JDK).
@@ -83,7 +87,7 @@ android/           projeto nativo gerado pelo Capacitor
 ## Dados
 
 Ficam no `@capacitor/preferences`, nas chaves `leituras`, `favoritos`, `audience`, `tema`, `tamanho_texto`,
-`grifos` e `biblia_pos`
+`grifos` e `biblia_pos` (`{ livro, cap, verso, em }`)
 (a interface está em `src/core/storage.ts`). A sequência nunca é salva: é calculada ao abrir o app.
 No menu, *Exportar histórico* gera `devocional-backup-AAAA-MM-DD.json`; *Restaurar backup* valida o arquivo
 e pede confirmação antes de substituir os dados.

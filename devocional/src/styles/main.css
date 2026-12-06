@@ -448,6 +448,133 @@ svg {
   margin-bottom: 22px;
 }
 
+/* Painel: versículo do dia e continuar na Bíblia */
+.dash-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.dash-label svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.vday,
+.bcont {
+  display: flex;
+  width: 100%;
+  margin-bottom: 16px;
+  text-align: left;
+  transition: transform 0.12s ease;
+}
+
+.vday:active,
+.bcont:active {
+  transform: scale(0.99);
+}
+
+.vday {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vday-text {
+  font-family: var(--font-read);
+  font-size: calc(18px * var(--read-scale));
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.vday-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.vday-ref {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.vday-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.vday-open svg {
+  width: 16px;
+  height: 16px;
+}
+
+.bcont {
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+}
+
+.bcont-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.bcont-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.bcont-ref {
+  font-family: var(--font-read);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.bcont-snippet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-family: var(--font-read);
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.bcont-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.bcont .continue-go {
+  flex-shrink: 0;
+}
+
 .empty {
   text-align: center;
   padding: 26px 8px 18px;

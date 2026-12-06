@@ -22,7 +22,7 @@ function cabecalho(aba: 'livros' | 'grifos'): string {
       <button type="button" class="card continue" data-continuar>
         <span class="continue-txt">
           <span class="continue-label">Continuar lendo</span>
-          <span class="continue-ref">${esc(formatarRef(pos.livro, pos.cap))}</span>
+          <span class="continue-ref">${esc(formatarRef(pos.livro, pos.cap, pos.verso ? [pos.verso] : []))}</span>
         </span>
         <span class="continue-go" aria-hidden="true">${icons.arrowRight}</span>
       </button>`
@@ -46,7 +46,8 @@ function cliqueComum(t: HTMLElement): boolean {
     return true;
   }
   if (t.closest('[data-continuar]') && state.bibliaPos) {
-    trocarPara({ nome: 'capitulo', livro: state.bibliaPos.livro, cap: state.bibliaPos.cap });
+    const { livro, cap, verso } = state.bibliaPos;
+    trocarPara({ nome: 'capitulo', livro, cap, verso });
     return true;
   }
   return false;

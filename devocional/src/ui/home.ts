@@ -13,7 +13,8 @@ import { alternarFavorito, isFavorito, setPublico, state, subscribe } from '../c
 import { esc, html, reducedMotion, replayClass } from './dom';
 import { mostrarBalao } from './feedback';
 import { icons } from './icons';
-import { irPara } from './router';
+import { carregarPainel, continuarBibliaHTML, versiculoDoDiaHTML } from './home-biblia';
+import { irPara, trocarPara } from './router';
 import type { View } from './view';
 
 // Lembra se o foguinho já estava aceso, para animar só quando acende.
@@ -81,7 +82,10 @@ export const homeView: View = {
       hojeRender = hoje;
       publicoRender = state.publico;
       leiturasRender = state.leituras;
-      const livro = await carregarLivro(state.publico);
+      const [livro, painel] = await Promise.all([
+        carregarLivro(state.publico),
+        carregarPainel(hoje, state.bibliaPos),
+      ]);
       if (!ativo) return;
       const dev = devocionalDoDia(livro, hoje);
       const seq = calcularSequencia(state.leituras, hoje);
@@ -111,6 +115,9 @@ export const homeView: View = {
           </div>
 
           <article class="card dev-card" data-card>${cardHTML(dev, hoje)}</article>
+
+          ${versiculoDoDiaHTML(painel.vdia)}
+          ${continuarBibliaHTML(painel.pos, hoje)}
 
           <section class="card journey" aria-label="Sua jornada">${jornadaHTML(hoje)}</section>
         </section>`;
@@ -160,6 +167,17 @@ export const homeView: View = {
       }
       if (t.closest('[data-ler]')) {
         irPara({ nome: 'ler', data: state.hoje });
+        return;
+      }
+      const vdia = t.closest<HTMLElement>('[data-vdia]')?.dataset.vdia;
+      if (vdia) {
+        const [livro, cap, verso] = vdia.split('.');
+        trocarPara({ nome: 'capitulo', livro, cap: Number(cap), verso: Number(verso) });
+        return;
+      }
+      if (t.closest('[data-continuar-biblia]')) {
+        const p = state.bibliaPos;
+        trocarPara(p ? { nome: 'capitulo', livro: p.livro, cap: p.cap, verso: p.verso } : { nome: 'biblia' });
         return;
       }
       const sq = t.closest<HTMLElement>('[data-dia]');

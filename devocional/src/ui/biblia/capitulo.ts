@@ -9,6 +9,7 @@ import {
   vizinho,
   type CorGrifo,
 } from '../../core/biblia';
+import { todayISO } from '../../core/dates';
 import { grifar, removerGrifo, setBibliaPos, state } from '../../core/state';
 import { esc, html } from '../dom';
 import { toast } from '../feedback';
@@ -45,6 +46,30 @@ export function capituloView(id: string, cap: number, verso?: number): View {
       const selecionados = new Set<number>();
       let fecharCamada: (() => void) | null = null;
 
+      // ---- onde parou: o primeiro versículo visível abaixo da barra ----
+      let ultimoSalvo = 0;
+      let timerPos = 0;
+      let rastrear = false;
+      const salvarPos = (v: number) => {
+        if (v === ultimoSalvo && state.bibliaPos?.em === todayISO()) return;
+        ultimoSalvo = v;
+        void setBibliaPos({ livro: id, cap, verso: v, em: todayISO() });
+      };
+      const fundoDaBarra = () => el.querySelector('.bible-bar')?.getBoundingClientRect().bottom ?? 0;
+      const versoNoTopo = (): number => {
+        const limite = fundoDaBarra() + 8;
+        for (const p of el.querySelectorAll<HTMLElement>('.vs')) {
+          if (p.getBoundingClientRect().bottom > limite) return Number(p.dataset.v);
+        }
+        return ultimoSalvo || 1;
+      };
+      const aoRolar = () => {
+        if (!rastrear) return;
+        clearTimeout(timerPos);
+        timerPos = window.setTimeout(() => salvarPos(versoNoTopo()), 400);
+      };
+      window.addEventListener('scroll', aoRolar, { passive: true });
+
       const render = async () => {
         const texto = await carregarTextoLivro(id);
         if (!ativo) return;
@@ -52,7 +77,6 @@ export function capituloView(id: string, cap: number, verso?: number): View {
           trocarPara({ nome: 'biblia' });
           return;
         }
-        void setBibliaPos({ livro: id, cap });
         const versos = texto.caps[cap - 1] ?? [];
         const titulo = texto.titulos[String(cap)];
         const ant = vizinho(id, cap, -1);
@@ -104,15 +128,19 @@ export function capituloView(id: string, cap: number, verso?: number): View {
 
         atualizarControleTamanho(el);
         window.scrollTo(0, 0);
-        if (verso) {
-          const alvo = el.querySelector<HTMLElement>(`.vs[data-v="${verso}"]`);
+        const alvo = verso ? el.querySelector<HTMLElement>(`.vs[data-v="${verso}"]`) : null;
+        salvarPos(alvo ? verso! : 1);
+        requestAnimationFrame(() => {
+          if (!ativo) return;
           if (alvo) {
-            requestAnimationFrame(() => {
-              alvo.scrollIntoView({ block: 'center' });
-              alvo.classList.add('flash');
-            });
+            // o versículo logo abaixo da barra fixa, como se a leitura tivesse parado ali
+            const y = alvo.getBoundingClientRect().top + window.scrollY - fundoDaBarra() - 12;
+            window.scrollTo(0, Math.max(0, y));
+            alvo.classList.add('flash');
           }
-        }
+          // só depois de posicionar passa a acompanhar a rolagem do leitor
+          setTimeout(() => (rastrear = ativo), 100);
+        });
       };
 
       const sheet = () => el.querySelector<HTMLElement>('.sheet');
@@ -215,7 +243,13 @@ export function capituloView(id: string, cap: number, verso?: number): View {
       void render();
 
       return () => {
+        if (rastrear) {
+          clearTimeout(timerPos);
+          salvarPos(versoNoTopo());
+        }
         ativo = false;
+        rastrear = false;
+        window.removeEventListener('scroll', aoRolar);
         el.onclick = null;
         fecharCamada?.();
         document.body.classList.remove('sheet-open');

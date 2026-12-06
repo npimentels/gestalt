@@ -112,3 +112,21 @@ export function weekday(s: ISODate): string {
 export function weekdayShort(s: ISODate): string {
   return DIAS_SEMANA_CURTO[fromISO(s).getDay()];
 }
+
+/** Número de dias de `a` até `b` (b − a), ignorando horário de verão. */
+export function diasEntre(a: ISODate, b: ISODate): number {
+  const utc = (s: ISODate) => {
+    const [y, m, d] = s.split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((utc(b) - utc(a)) / 86_400_000);
+}
+
+/** "hoje", "ontem", "há 3 dias"; depois de uma semana, a data ("em 2 de novembro"). */
+export function quandoFoi(dia: ISODate, hoje: ISODate): string {
+  const n = diasEntre(dia, hoje);
+  if (n <= 0) return 'hoje';
+  if (n === 1) return 'ontem';
+  if (n <= 7) return `há ${n} dias`;
+  return `em ${formatDiaMes(dia)}`;
+}

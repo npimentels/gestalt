@@ -56,6 +56,14 @@ describe('referências', () => {
     expect(posValida({ livro: 'ABC', cap: 1 })).toBe(false);
     expect(posValida(null)).toBe(false);
   });
+
+  it('aceita versículo e dia da última leitura (opcionais)', () => {
+    expect(posValida({ livro: 'JHN', cap: 4, verso: 12, em: '2026-12-06' })).toBe(true);
+    expect(posValida({ livro: 'JHN', cap: 4, verso: 0 })).toBe(false);
+    expect(posValida({ livro: 'JHN', cap: 4, verso: 1.5 })).toBe(false);
+    expect(posValida({ livro: 'JHN', cap: 4, em: '2026-13-01' })).toBe(false);
+    expect(posValida({ livro: 'JHN', cap: 4, em: 20261206 })).toBe(false);
+  });
 });
 
 describe('grifos', () => {
