@@ -15,7 +15,11 @@ import { homeView } from './ui/home';
 import { fecharMenu, menuAberto, montarMenu } from './ui/menu';
 import { atualizarNav, montarNav } from './ui/nav';
 import { readerView } from './ui/reader';
-import { lerRota, onRota, voltar, type Rota } from './ui/router';
+import { lerRota, onRota, rotaPai, trocarPara, voltar, type Rota } from './ui/router';
+import { fecharCamadaTopo } from './ui/layers';
+import { bibliaView, grifosView } from './ui/biblia/inicio';
+import { livroView } from './ui/biblia/livro';
+import { capituloView } from './ui/biblia/capitulo';
 import { iniciarTema } from './ui/theme';
 import type { View } from './ui/view';
 
@@ -28,6 +32,14 @@ function viewDe(r: Rota): View {
       return readerView(r.data);
     case 'historico':
       return historyView(r.mes);
+    case 'biblia':
+      return bibliaView;
+    case 'grifos':
+      return grifosView;
+    case 'livro':
+      return livroView(r.livro);
+    case 'capitulo':
+      return capituloView(r.livro, r.cap, r.verso);
     default:
       return homeView;
   }
@@ -55,9 +67,12 @@ async function iniciar() {
   if (Capacitor.isNativePlatform()) {
     App.addListener('backButton', () => {
       if (menuAberto()) return fecharMenu();
+      if (fecharCamadaTopo()) return;
       const r = lerRota();
-      if (r.nome === 'home') return App.exitApp();
-      voltar({ nome: 'home' });
+      const pai = rotaPai(r);
+      if (!pai) return App.exitApp();
+      if (r.nome === 'ler') return voltar(pai); // a Leitura é empilhada (pode ter vindo do histórico)
+      trocarPara(pai);
     });
     requestAnimationFrame(() => SplashScreen.hide({ fadeOutDuration: 200 }).catch(() => {}));
   }

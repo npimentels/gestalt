@@ -1,0 +1,179 @@
+import indice from '../data/biblia/index.json';
+
+/** Livro da Bíblia (índice estático, pequeno). */
+export interface LivroBiblia {
+  id: string; // "JHN"
+  nome: string; // "João"
+  abrev: string; // "Jo"
+  t: 'AT' | 'NT';
+  caps: number; // quantidade de capítulos
+}
+
+export interface TextoLivro {
+  /** caps[c-1][v-1] = texto do versículo */
+  caps: string[][];
+  /** Títulos de salmos etc. por capítulo ("23" → "Salmo de Davi:") */
+  titulos: Record<string, string>;
+}
+
+export const LIVROS = indice as LivroBiblia[];
+const porId = new Map(LIVROS.map((l) => [l.id, l]));
+export const livroPorId = (id: string) => porId.get(id) ?? null;
+
+export const CREDITO_BIBLIA =
+  'Bíblia Livre (BLIVRE) © 2018 Diego Santos, Mario Sérgio e Marco Teles — licença CC BY 3.0 BR. Notas de rodapé não incluídas.';
+
+// ---------- carregamento (um arquivo por livro, sob demanda) ----------
+const loaders = import.meta.glob<{ default: TextoLivro }>('../data/biblia/livros/*.json');
+const cache = new Map<string, TextoLivro>();
+
+export async function carregarTextoLivro(id: string): Promise<TextoLivro | null> {
+  const hit = cache.get(id);
+  if (hit) return hit;
+  const loader = loaders[`../data/biblia/livros/${id}.json`];
+  if (!loader) return null;
+  const mod = await loader();
+  cache.set(id, mod.default);
+  return mod.default;
+}
+
+// ---------- posições e referências ----------
+export interface PosBiblia {
+  livro: string;
+  cap: number;
+}
+
+export function posValida(p: unknown): p is PosBiblia {
+  if (!p || typeof p !== 'object') return false;
+  const o = p as Record<string, unknown>;
+  const l = typeof o.livro === 'string' ? livroPorId(o.livro) : null;
+  return !!l && Number.isInteger(o.cap) && (o.cap as number) >= 1 && (o.cap as number) <= l.caps;
+}
+
+/** Capítulo anterior/seguinte, atravessando livros (Malaquias 4 → Mateus 1). */
+export function vizinho(livro: string, cap: number, delta: -1 | 1): PosBiblia | null {
+  const i = LIVROS.findIndex((l) => l.id === livro);
+  if (i < 0) return null;
+  const c = cap + delta;
+  if (c >= 1 && c <= LIVROS[i].caps) return { livro, cap: c };
+  const j = i + delta;
+  if (j < 0 || j >= LIVROS.length) return null;
+  return { livro: LIVROS[j].id, cap: delta === 1 ? 1 : LIVROS[j].caps };
+}
+
+/** Chave de um versículo: "JHN.3.16" */
+export const chaveVerso = (livro: string, cap: number, v: number) => `${livro}.${cap}.${v}`;
+
+const RE_CHAVE = /^([1-3A-Z]{3})\.(\d+)\.(\d+)$/;
+export function lerChave(chave: string): { livro: string; cap: number; v: number } | null {
+  const m = RE_CHAVE.exec(chave);
+  if (!m || !livroPorId(m[1])) return null;
+  return { livro: m[1], cap: Number(m[2]), v: Number(m[3]) };
+}
+
+/** Junta números em faixas: [16,17,18,20] → "16-18, 20" */
+export function faixas(versos: number[]): string {
+  const ord = [...new Set(versos)].sort((a, b) => a - b);
+  const partes: string[] = [];
+  for (let i = 0; i < ord.length; i++) {
+    const ini = ord[i];
+    while (i + 1 < ord.length && ord[i + 1] === ord[i] + 1) i++;
+    partes.push(ini === ord[i] ? `${ini}` : `${ini}-${ord[i]}`);
+  }
+  return partes.join(', ');
+}
+
+/** "João 3:16-18, 20" (ou "João 3" sem versos) */
+export function formatarRef(livro: string, cap: number, versos: number[] = []): string {
+  const nome = livroPorId(livro)?.nome ?? livro;
+  return versos.length ? `${nome} ${cap}:${faixas(versos)}` : `${nome} ${cap}`;
+}
+
+// ---------- grifos ----------
+export const CORES_GRIFO = ['amarelo', 'verde', 'azul', 'rosa'] as const;
+export type CorGrifo = (typeof CORES_GRIFO)[number];
+export const NOME_COR: Record<CorGrifo, string> = {
+  amarelo: 'Amarelo',
+  verde: 'Verde',
+  azul: 'Azul',
+  rosa: 'Rosa',
+};
+
+export interface Grifo {
+  cor: CorGrifo;
+  /** quando foi grifado (ms desde 1970) — usado para ordenar a lista */
+  em: number;
+}
+export type Grifos = Record<string, Grifo>;
+
+export function grifoValido(chave: string, g: unknown): g is Grifo {
+  if (!lerChave(chave) || !g || typeof g !== 'object') return false;
+  const o = g as Record<string, unknown>;
+  return CORES_GRIFO.includes(o.cor as CorGrifo) && typeof o.em === 'number' && Number.isFinite(o.em);
+}
+
+export function aplicarGrifo(grifos: Grifos, chaves: string[], cor: CorGrifo, agora = Date.now()): Grifos {
+  const novo = { ...grifos };
+  for (const k of chaves) novo[k] = { cor, em: agora };
+  return novo;
+}
+
+export function removerGrifos(grifos: Grifos, chaves: string[]): Grifos {
+  const novo = { ...grifos };
+  for (const k of chaves) delete novo[k];
+  return novo;
+}
+
+/** Capítulos de um livro que têm algum grifo. */
+export function capitulosComGrifo(grifos: Grifos, livro: string): Set<number> {
+  const s = new Set<number>();
+  for (const k of Object.keys(grifos)) {
+    const c = lerChave(k);
+    if (c && c.livro === livro) s.add(c.cap);
+  }
+  return s;
+}
+
+export interface GrupoGrifo {
+  livro: string;
+  cap: number;
+  versos: number[];
+  cor: CorGrifo;
+  em: number;
+}
+
+/**
+ * Agrupa versículos seguidos do mesmo capítulo e mesma cor
+ * (ex.: João 3:16 e 3:17 em amarelo → "João 3:16-17"). Mais recentes primeiro.
+ */
+export function agruparGrifos(grifos: Grifos): GrupoGrifo[] {
+  const itens = Object.entries(grifos)
+    .map(([k, g]) => ({ ...lerChave(k)!, ...g }))
+    .filter((x) => x.livro)
+    .sort((a, b) => {
+      const ia = LIVROS.findIndex((l) => l.id === a.livro);
+      const ib = LIVROS.findIndex((l) => l.id === b.livro);
+      return ia - ib || a.cap - b.cap || a.v - b.v;
+    });
+  const grupos: GrupoGrifo[] = [];
+  for (const it of itens) {
+    const ult = grupos[grupos.length - 1];
+    if (ult && ult.livro === it.livro && ult.cap === it.cap && ult.cor === it.cor && ult.versos[ult.versos.length - 1] === it.v - 1) {
+      ult.versos.push(it.v);
+      ult.em = Math.max(ult.em, it.em);
+    } else {
+      grupos.push({ livro: it.livro, cap: it.cap, versos: [it.v], cor: it.cor, em: it.em });
+    }
+  }
+  return grupos.sort((a, b) => b.em - a.em);
+}
+
+/** Texto para copiar: versos com números + referência. */
+export function textoParaCopiar(livro: string, cap: number, versos: number[], texto: TextoLivro): string {
+  const ord = [...new Set(versos)].sort((a, b) => a - b);
+  const corpo =
+    ord.length === 1
+      ? texto.caps[cap - 1]?.[ord[0] - 1] ?? ''
+      : ord.map((v) => `${v} ${texto.caps[cap - 1]?.[v - 1] ?? ''}`).join(' ');
+  return `“${corpo}”\n${formatarRef(livro, cap, ord)} (Bíblia Livre)`;
+}

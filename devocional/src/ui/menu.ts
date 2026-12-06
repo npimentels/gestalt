@@ -1,3 +1,4 @@
+import { CREDITO_BIBLIA } from '../core/biblia';
 import { setTema, state, type Tema } from '../core/state';
 import { exportarHistorico, restaurarBackup } from './backup-ui';
 import { icons } from './icons';
@@ -45,6 +46,7 @@ export function montarMenu(): HTMLElement {
         <div>
           <strong>Devocional</strong>
           <span>Versão ${__APP_VERSION__} · uso pessoal, funciona offline</span>
+          <span class="about-credit">Texto bíblico: ${CREDITO_BIBLIA}</span>
         </div>
       </div>
     </aside>`;

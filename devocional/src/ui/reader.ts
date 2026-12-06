@@ -7,19 +7,11 @@ import {
   type ISODate,
 } from '../core/dates';
 import { carregarLivro, citar, devocionalDoDia, paragrafos } from '../core/content';
-import {
-  alternarFavorito,
-  atualizarHoje,
-  isFavorito,
-  registrarLeitura,
-  setTamanhoTexto,
-  state,
-} from '../core/state';
-import { aplicarEscala, ESCALAS, mudarNivel, porcentagem } from '../core/textsize';
+import { alternarFavorito, atualizarHoje, isFavorito, registrarLeitura, state } from '../core/state';
 import { capitalize, esc, html, replayClass } from './dom';
-import { mostrarBalao } from './feedback';
 import { icons } from './icons';
 import { trocarPara, voltar } from './router';
+import { atualizarControleTamanho, controleTamanhoHTML, tratarCliqueTamanho } from './text-size';
 import type { View } from './view';
 
 const mesDe = (d: ISODate) => d.slice(0, 7);
@@ -81,10 +73,7 @@ export function readerView(data: ISODate): View {
               <button type="button" class="icon-btn" data-back aria-label="Voltar">${icons.back}</button>
               ${dev
                 ? `<div class="reader-tools">
-                    <div class="size-ctl" role="group" aria-label="Tamanho do texto">
-                      <button type="button" data-size="-1" aria-label="Diminuir texto">${icons.textSmaller}</button>
-                      <button type="button" data-size="1" aria-label="Aumentar texto">${icons.textLarger}</button>
-                    </div>
+                    ${controleTamanhoHTML()}
                     <button type="button" class="icon-btn fav ${fav ? 'on' : ''}" data-fav
                       aria-label="${fav ? 'Remover dos favoritos' : 'Favoritar'}" aria-pressed="${fav}">${icons.heart}</button>
                   </div>`
@@ -94,30 +83,9 @@ export function readerView(data: ISODate): View {
             <footer class="reader-foot">${rodape}</footer>
           </section>`;
         window.scrollTo(0, 0);
-        atualizarBotoesTamanho();
+        atualizarControleTamanho(el);
 
         if (ehHoje) iniciarContagem();
-      };
-
-      const atualizarBotoesTamanho = () => {
-        const n = state.tamanhoTexto;
-        const menos = el.querySelector<HTMLButtonElement>('[data-size="-1"]');
-        const mais = el.querySelector<HTMLButtonElement>('[data-size="1"]');
-        if (menos) menos.disabled = n <= 0;
-        if (mais) mais.disabled = n >= ESCALAS.length - 1;
-      };
-
-      const mudarTamanho = async (btn: HTMLElement, delta: number) => {
-        const novo = mudarNivel(state.tamanhoTexto, delta);
-        if (novo === state.tamanhoTexto) return;
-        // Mantém o mesmo trecho na tela ao mudar o tamanho.
-        const doc = document.documentElement;
-        const proporcao = doc.scrollHeight > 0 ? window.scrollY / doc.scrollHeight : 0;
-        aplicarEscala(novo);
-        window.scrollTo(0, proporcao * doc.scrollHeight);
-        await setTamanhoTexto(novo);
-        atualizarBotoesTamanho();
-        mostrarBalao(btn, `Texto ${porcentagem(novo)}`, 1000);
       };
 
       const iniciarContagem = () => {
@@ -153,11 +121,7 @@ export function readerView(data: ISODate): View {
       el.onclick = async (e) => {
         const t = e.target as HTMLElement;
         if (t.closest('[data-back]')) return voltarDaqui();
-        const size = t.closest<HTMLButtonElement>('[data-size]');
-        if (size) {
-          if (!size.disabled) await mudarTamanho(size, Number(size.dataset.size));
-          return;
-        }
+        if (await tratarCliqueTamanho(t, el)) return;
         if (t.closest('[data-back-hist]')) return voltar({ nome: 'historico', mes: mesDe(data) });
         if (t.closest('[data-next]:not([disabled])')) return trocarPara({ nome: 'home' });
         const fav = t.closest<HTMLElement>('[data-fav]');

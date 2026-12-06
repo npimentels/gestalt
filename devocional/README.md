@@ -34,6 +34,22 @@ npm run build      # gera dist/
 2. Rode `npm run importar`. Os JSONs em `src/data/` são **mesclados**: a mesma data é sobrescrita e o resto fica como está.
 3. Rode `npm run android` para levar o conteúdo novo ao app (veja abaixo).
 
+## Bíblia
+
+O app traz a **Bíblia Livre (BLIVRE)** completa (66 livros), © 2018 Diego Santos, Mario Sérgio e Marco Teles,
+licença [CC BY 3.0 BR](https://creativecommons.org/licenses/by/3.0/br/). As notas de rodapé não são incluídas.
+O texto fica em `src/data/biblia/` (`index.json` com a lista de livros e um JSON por livro, carregado sob demanda).
+
+Para regenerar a partir do arquivo USFX (`por-blivre.usfx.xml`, do repositório
+[seven1m/open-bibles](https://github.com/seven1m/open-bibles)):
+
+```bash
+node scripts/biblia.mjs caminho/para/por-blivre.usfx.xml
+```
+
+Na Bíblia, toque em um ou mais versículos para grifar (amarelo, verde, azul ou rosa), remover o grifo ou copiar.
+Os grifos ficam em "Meus grifos" e entram no backup.
+
 ## Android (APK)
 
 Requisitos: **Node 24+** (a CLI do Capacitor 9 exige) e Android Studio (que já traz SDK e JDK).
@@ -56,8 +72,9 @@ npx cap open android       # abre no Android Studio
 conteudo/          textos simples (entrada do importador)
 scripts/           parser.mjs (puro, testado) e importar.mjs (CLI)
 src/data/          adulto.json, jovem.json, mulher.json (chave "MM-DD")
-src/core/          datas, storage, leitura/sequência, conteúdo, backup, estado, virada do dia
-src/ui/            telas (home, reader, history), menu, nav, balões/toast/diálogo, ícones
+src/data/biblia/   Bíblia Livre: index.json + livros/<ID>.json
+src/core/          datas, storage, leitura/sequência, conteúdo, Bíblia/grifos, backup, estado, virada do dia
+src/ui/            telas (home, reader, history, biblia/), menu, nav, balões/toast/diálogo, ícones
 src/styles/        main.css (variáveis de tema claro/escuro)
 tests/             Vitest
 android/           projeto nativo gerado pelo Capacitor
@@ -65,7 +82,8 @@ android/           projeto nativo gerado pelo Capacitor
 
 ## Dados
 
-Ficam no `@capacitor/preferences`, nas chaves `leituras`, `favoritos`, `audience` e `tema`
+Ficam no `@capacitor/preferences`, nas chaves `leituras`, `favoritos`, `audience`, `tema`, `tamanho_texto`,
+`grifos` e `biblia_pos`
 (a interface está em `src/core/storage.ts`). A sequência nunca é salva: é calculada ao abrir o app.
 No menu, *Exportar histórico* gera `devocional-backup-AAAA-MM-DD.json`; *Restaurar backup* valida o arquivo
 e pede confirmação antes de substituir os dados.

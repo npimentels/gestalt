@@ -1,6 +1,15 @@
 import { todayISO, type ISODate } from './dates';
 import { getStore, KEYS } from './storage';
 import { ESCALA_PADRAO, nivelValido } from './textsize';
+import {
+  aplicarGrifo,
+  grifoValido,
+  posValida,
+  removerGrifos,
+  type CorGrifo,
+  type Grifos,
+  type PosBiblia,
+} from './biblia';
 import { marcarLido, PUBLICOS, type Leituras, type Publico } from './reading';
 
 export type Tema = 'claro' | 'escuro' | 'auto';
@@ -13,6 +22,10 @@ export interface AppState {
   favoritos: ISODate[];
   /** Índice em ESCALAS (tamanho do texto de leitura). */
   tamanhoTexto: number;
+  /** Versículos grifados ("JHN.3.16" → cor) */
+  grifos: Grifos;
+  /** Último capítulo aberto na Bíblia */
+  bibliaPos: PosBiblia | null;
 }
 
 export const state: AppState = {
@@ -22,6 +35,8 @@ export const state: AppState = {
   leituras: {},
   favoritos: [],
   tamanhoTexto: ESCALA_PADRAO,
+  grifos: {},
+  bibliaPos: null,
 };
 
 type Listener = () => void;
@@ -34,13 +49,17 @@ const emit = () => listeners.forEach((fn) => fn());
 
 export async function carregarEstado(): Promise<void> {
   const s = getStore();
-  const [leituras, favoritos, publico, tema, tamanho] = await Promise.all([
+  const [leituras, favoritos, publico, tema, tamanho, grifos, pos] = await Promise.all([
     s.get<Leituras>(KEYS.leituras),
     s.get<ISODate[]>(KEYS.favoritos),
     s.get<Publico>(KEYS.audience),
     s.get<Tema>(KEYS.tema),
     s.get<number>(KEYS.tamanhoTexto),
+    s.get<Grifos>(KEYS.grifos),
+    s.get<PosBiblia>(KEYS.bibliaPos),
   ]);
+  state.grifos = limparGrifos(grifos);
+  state.bibliaPos = posValida(pos) ? pos : null;
   state.tamanhoTexto = nivelValido(tamanho);
   state.leituras = leituras && typeof leituras === 'object' ? leituras : {};
   state.favoritos = Array.isArray(favoritos) ? favoritos : [];
@@ -67,6 +86,28 @@ export async function setTamanhoTexto(nivel: number) {
   await getStore().set(KEYS.tamanhoTexto, state.tamanhoTexto);
 }
 
+function limparGrifos(raw: unknown): Grifos {
+  const out: Grifos = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, g] of Object.entries(raw as Record<string, unknown>)) if (grifoValido(k, g)) out[k] = g;
+  return out;
+}
+
+export async function grifar(chaves: string[], cor: CorGrifo) {
+  state.grifos = aplicarGrifo(state.grifos, chaves, cor);
+  await getStore().set(KEYS.grifos, state.grifos);
+}
+
+export async function removerGrifo(chaves: string[]) {
+  state.grifos = removerGrifos(state.grifos, chaves);
+  await getStore().set(KEYS.grifos, state.grifos);
+}
+
+export async function setBibliaPos(pos: PosBiblia) {
+  state.bibliaPos = pos;
+  await getStore().set(KEYS.bibliaPos, pos);
+}
+
 /** Registra a leitura de um dia (a data de leitura é sempre a de hoje, pelo relógio real). */
 export async function registrarLeitura(data: ISODate) {
   state.hoje = todayISO();
@@ -89,13 +130,18 @@ export async function alternarFavorito(data: ISODate): Promise<boolean> {
   return on;
 }
 
-/** Substitui leituras e favoritos (restauração de backup). */
-export async function substituirDados(leituras: Leituras, favoritos: ISODate[]) {
+/**
+ * Substitui leituras e favoritos (restauração de backup).
+ * Grifos só são substituídos se vierem no backup (backups antigos não têm).
+ */
+export async function substituirDados(leituras: Leituras, favoritos: ISODate[], grifos?: Grifos) {
   const s = getStore();
   await s.set(KEYS.leituras, leituras);
   await s.set(KEYS.favoritos, favoritos);
+  if (grifos) await s.set(KEYS.grifos, grifos);
   state.leituras = leituras;
   state.favoritos = favoritos;
+  if (grifos) state.grifos = grifos;
   emit();
 }
 

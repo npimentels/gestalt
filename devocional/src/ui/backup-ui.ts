@@ -7,7 +7,7 @@ import { state, substituirDados } from '../core/state';
 import { confirmar, toast } from './feedback';
 
 export async function exportarHistorico() {
-  const backup = montarBackup(state.leituras, state.favoritos);
+  const backup = montarBackup(state.leituras, state.favoritos, state.grifos);
   const nome = nomeArquivoBackup(todayISO());
   const json = JSON.stringify(backup, null, 2);
   try {
@@ -65,14 +65,17 @@ export function restaurarBackup() {
       }
       const nLeituras = Object.values(r.backup.leituras).filter((x) => x.lido).length;
       const nFav = r.backup.favoritos.length;
+      const nGrifos = r.backup.grifos ? Object.keys(r.backup.grifos).length : 0;
       const ok = await confirmar({
         titulo: 'Restaurar backup?',
-        mensagem: `O arquivo tem ${nLeituras} leitura(s) e ${nFav} favorito(s). Isso vai substituir todo o seu histórico e favoritos atuais.`,
+        mensagem: r.backup.grifos
+          ? `O arquivo tem ${nLeituras} leitura(s), ${nFav} favorito(s) e ${nGrifos} versículo(s) grifado(s). Isso vai substituir seu histórico, favoritos e grifos atuais.`
+          : `O arquivo tem ${nLeituras} leitura(s) e ${nFav} favorito(s). Isso vai substituir seu histórico e favoritos atuais (seus grifos da Bíblia são mantidos).`,
         ok: 'Substituir',
       });
       if (!ok) return;
       try {
-        await substituirDados(r.backup.leituras, r.backup.favoritos);
+        await substituirDados(r.backup.leituras, r.backup.favoritos, r.backup.grifos);
         toast('Backup restaurado com sucesso.');
       } catch {
         toast('Erro ao salvar os dados restaurados.', 'erro');

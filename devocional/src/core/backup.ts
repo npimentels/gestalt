@@ -1,3 +1,4 @@
+import { grifoValido, type Grifos } from './biblia';
 import { isValidISO, type ISODate } from './dates';
 import { PUBLICOS, type Leituras, type Publico } from './reading';
 
@@ -8,14 +9,22 @@ export interface Backup {
   exportado_em: string;
   leituras: Leituras;
   favoritos: ISODate[];
+  /** Versículos grifados na Bíblia (opcional: backups antigos não têm). */
+  grifos?: Grifos;
 }
 
-export function montarBackup(leituras: Leituras, favoritos: ISODate[], agora = new Date()): Backup {
+export function montarBackup(
+  leituras: Leituras,
+  favoritos: ISODate[],
+  grifos: Grifos = {},
+  agora = new Date(),
+): Backup {
   return {
     versao: BACKUP_VERSAO,
     exportado_em: agora.toISOString(),
     leituras,
     favoritos: [...favoritos].sort(),
+    grifos,
   };
 }
 
@@ -71,6 +80,17 @@ export function validarBackup(texto: string): ResultadoValidacao {
     if (!isValidISO(f)) return { ok: false, erro: `Favorito inválido: ${String(f)}` };
     if (!favoritos.includes(f)) favoritos.push(f);
   }
+  let grifos: Grifos | undefined;
+  if (o.grifos !== undefined) {
+    if (!o.grifos || typeof o.grifos !== 'object' || Array.isArray(o.grifos)) {
+      return { ok: false, erro: 'Lista de grifos inválida.' };
+    }
+    grifos = {};
+    for (const [k, g] of Object.entries(o.grifos as Record<string, unknown>)) {
+      if (!grifoValido(k, g)) return { ok: false, erro: `Grifo inválido: ${k}` };
+      grifos[k] = g;
+    }
+  }
   return {
     ok: true,
     backup: {
@@ -78,6 +98,7 @@ export function validarBackup(texto: string): ResultadoValidacao {
       exportado_em: typeof o.exportado_em === 'string' ? o.exportado_em : '',
       leituras,
       favoritos: favoritos.sort(),
+      ...(grifos ? { grifos } : {}),
     },
   };
 }
