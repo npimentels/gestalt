@@ -14,7 +14,7 @@ import { esc, html, reducedMotion, replayClass } from './dom';
 import { mostrarBalao } from './feedback';
 import { icons } from './icons';
 import { carregarPainel, continuarBibliaHTML, versiculoDoDiaHTML } from './home-biblia';
-import { irPara, trocarPara } from './router';
+import { abrirDoInicio, irPara, trocarPara } from './router';
 import type { View } from './view';
 
 // Lembra se o foguinho já estava aceso, para animar só quando acende.
@@ -172,12 +172,13 @@ export const homeView: View = {
       const vdia = t.closest<HTMLElement>('[data-vdia]')?.dataset.vdia;
       if (vdia) {
         const [livro, cap, verso] = vdia.split('.');
-        trocarPara({ nome: 'capitulo', livro, cap: Number(cap), verso: Number(verso) });
+        abrirDoInicio({ nome: 'capitulo', livro, cap: Number(cap), verso: Number(verso) });
         return;
       }
       if (t.closest('[data-continuar-biblia]')) {
         const p = state.bibliaPos;
-        trocarPara(p ? { nome: 'capitulo', livro: p.livro, cap: p.cap, verso: p.verso } : { nome: 'biblia' });
+        if (p) abrirDoInicio({ nome: 'capitulo', livro: p.livro, cap: p.cap, verso: p.verso });
+        else trocarPara({ nome: 'biblia' });
         return;
       }
       const sq = t.closest<HTMLElement>('[data-dia]');

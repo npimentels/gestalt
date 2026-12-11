@@ -53,6 +53,10 @@ Os grifos ficam em "Meus grifos" e entram no backup.
 A tela inicial mostra o **versículo do dia** (rodízio diário da lista em `src/core/versiculo-dia.ts`;
 para trocar ou incluir versículos, edite a lista — os testes conferem se cada um existe no texto) e
 **Continue na Bíblia**, com o versículo em que a leitura parou (o primeiro visível na tela ao rolar).
+Um capítulo aberto por esses cards volta para a tela inicial (mesmo depois de avançar capítulos).
+
+O **Histórico** (ícone de calendário) mostra só o mês atual: os devocionais já liberados do mês podem ser
+relidos. No dia 1º ele passa para o novo mês e os meses anteriores deixam de ficar acessíveis.
 
 ## Android (APK)
 

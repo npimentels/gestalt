@@ -3,7 +3,7 @@ import type { ISODate } from '../core/dates';
 export type Rota =
   | { nome: 'home' }
   | { nome: 'ler'; data: ISODate }
-  | { nome: 'historico'; mes?: string }
+  | { nome: 'historico' }
   | { nome: 'biblia' }
   | { nome: 'grifos' }
   | { nome: 'livro'; livro: string }
@@ -13,8 +13,7 @@ export function lerRota(hash = location.hash): Rota {
   const h = hash.replace(/^#\/?/, '');
   let m = /^ler\/(\d{4}-\d{2}-\d{2})$/.exec(h);
   if (m) return { nome: 'ler', data: m[1] };
-  m = /^historico(?:\/(\d{4}-\d{2}))?$/.exec(h);
-  if (m) return { nome: 'historico', mes: m[1] };
+  if (/^historico(?:\/\d{4}-\d{2})?$/.test(h)) return { nome: 'historico' }; // mês antigo na URL: só existe o atual
   if (h === 'biblia') return { nome: 'biblia' };
   if (h === 'biblia/grifos') return { nome: 'grifos' };
   m = /^biblia\/([1-3A-Z]{3})(?:\/(\d+)(?:\/(\d+))?)?$/.exec(h);
@@ -32,7 +31,7 @@ export function hrefDe(r: Rota): string {
     case 'ler':
       return `#/ler/${r.data}`;
     case 'historico':
-      return r.mes ? `#/historico/${r.mes}` : '#/historico';
+      return '#/historico';
     case 'biblia':
       return '#/biblia';
     case 'grifos':
@@ -50,10 +49,14 @@ export function onRota(fn: () => void) {
   aoMudar = fn;
 }
 
-// Só a Leitura é empilhada (abas usam replace), então basta um marcador.
+// Só a Leitura e a Bíblia aberta pela tela inicial são empilhadas (abas usam replace),
+// então basta um marcador.
 let empilhado = false;
+// A Bíblia foi aberta pela tela inicial (versículo do dia / continuar): voltar leva ao início.
+let doInicio = false;
 window.addEventListener('popstate', () => {
   empilhado = false;
+  doInicio = false;
   aoMudar();
 });
 
@@ -64,8 +67,20 @@ export function irPara(r: Rota) {
   aoMudar();
 }
 
+/** Abre um capítulo a partir da tela inicial; o voltar (da tela e do Android) retorna ao início,
+ * mesmo depois de avançar ou recuar capítulos. */
+export function abrirDoInicio(r: Extract<Rota, { nome: 'capitulo' }>) {
+  doInicio = true; // antes de renderizar: a tela já nasce sabendo para onde voltar
+  irPara(r);
+}
+
+/** A tela atual é a Bíblia aberta pela tela inicial? */
+export const veioDoInicio = () => doInicio;
+
 /** Troca de tela sem empilhar histórico. */
 export function trocarPara(r: Rota) {
+  // trocar de capítulo mantém o caminho de volta; qualquer outra tela o desfaz
+  if (r.nome !== 'capitulo') doInicio = false;
   history.replaceState(null, '', hrefDe(r));
   aoMudar();
 }

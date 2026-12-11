@@ -15,7 +15,7 @@ import { homeView } from './ui/home';
 import { fecharMenu, menuAberto, montarMenu } from './ui/menu';
 import { atualizarNav, montarNav } from './ui/nav';
 import { readerView } from './ui/reader';
-import { lerRota, onRota, rotaPai, trocarPara, voltar, type Rota } from './ui/router';
+import { lerRota, onRota, rotaPai, trocarPara, veioDoInicio, voltar, type Rota } from './ui/router';
 import { fecharCamadaTopo } from './ui/layers';
 import { bibliaView, grifosView } from './ui/biblia/inicio';
 import { livroView } from './ui/biblia/livro';
@@ -31,7 +31,7 @@ function viewDe(r: Rota): View {
     case 'ler':
       return readerView(r.data);
     case 'historico':
-      return historyView(r.mes);
+      return historyView();
     case 'biblia':
       return bibliaView;
     case 'grifos':
@@ -72,6 +72,7 @@ async function iniciar() {
       const pai = rotaPai(r);
       if (!pai) return App.exitApp();
       if (r.nome === 'ler') return voltar(pai); // a Leitura é empilhada (pode ter vindo do histórico)
+      if (r.nome === 'capitulo' && veioDoInicio()) return voltar({ nome: 'home' });
       trocarPara(pai);
     });
     requestAnimationFrame(() => SplashScreen.hide({ fadeOutDuration: 200 }).catch(() => {}));

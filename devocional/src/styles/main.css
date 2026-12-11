@@ -859,16 +859,18 @@ body:has(.reader) #app {
   margin-bottom: 14px;
 }
 
-.month-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 -10px 12px;
+.month-head {
+  margin-bottom: 14px;
+}
+
+.month-head .screen-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
 }
 
 .month-label {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .month-label::first-letter {

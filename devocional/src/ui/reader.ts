@@ -23,12 +23,17 @@ export function readerView(data: ISODate): View {
       let intervalo: ReturnType<typeof setInterval> | undefined;
 
       const voltarDaqui = () =>
-        voltar(data === state.hoje ? { nome: 'home' } : { nome: 'historico', mes: mesDe(data) });
+        voltar(data === state.hoje ? { nome: 'home' } : { nome: 'historico' });
 
       const render = async () => {
         atualizarHoje();
         if (data > state.hoje) {
           trocarPara({ nome: 'home' });
+          return;
+        }
+        // só os devocionais do mês atual ficam acessíveis
+        if (mesDe(data) !== mesDe(state.hoje)) {
+          trocarPara({ nome: 'historico' });
           return;
         }
         const livro = await carregarLivro(state.publico);
@@ -122,7 +127,7 @@ export function readerView(data: ISODate): View {
         const t = e.target as HTMLElement;
         if (t.closest('[data-back]')) return voltarDaqui();
         if (await tratarCliqueTamanho(t, el)) return;
-        if (t.closest('[data-back-hist]')) return voltar({ nome: 'historico', mes: mesDe(data) });
+        if (t.closest('[data-back-hist]')) return voltar({ nome: 'historico' });
         if (t.closest('[data-next]:not([disabled])')) return trocarPara({ nome: 'home' });
         const fav = t.closest<HTMLElement>('[data-fav]');
         if (fav) {

@@ -15,7 +15,7 @@ import { esc, html } from '../dom';
 import { toast } from '../feedback';
 import { icons } from '../icons';
 import { registrarCamada } from '../layers';
-import { trocarPara, type Rota } from '../router';
+import { trocarPara, veioDoInicio, voltar, type Rota } from '../router';
 import { atualizarControleTamanho, controleTamanhoHTML, tratarCliqueTamanho } from '../text-size';
 import type { View } from '../view';
 
@@ -92,7 +92,7 @@ export function capituloView(id: string, cap: number, verso?: number): View {
         el.innerHTML = html`
           <section class="screen chapter enter">
             <header class="bible-bar">
-              <button type="button" class="icon-btn" data-back aria-label="Voltar para os capítulos de ${esc(livro.nome)}">${icons.back}</button>
+              <button type="button" class="icon-btn" data-back aria-label="${veioDoInicio() ? 'Voltar para o início' : `Voltar para os capítulos de ${esc(livro.nome)}`}">${icons.back}</button>
               <button type="button" class="bible-title" data-capitulos aria-label="Escolher outro capítulo de ${esc(livro.nome)}">
                 ${esc(livro.nome)} ${cap}
               </button>
@@ -197,6 +197,7 @@ export function capituloView(id: string, cap: number, verso?: number): View {
       el.onclick = async (e) => {
         const t = e.target as HTMLElement;
         if (await tratarCliqueTamanho(t, el)) return;
+        if (t.closest('[data-back]') && veioDoInicio()) return voltar({ nome: 'home' });
         if (t.closest('[data-back]') || t.closest('[data-capitulos]')) {
           return trocarPara({ nome: 'livro', livro: id });
         }
