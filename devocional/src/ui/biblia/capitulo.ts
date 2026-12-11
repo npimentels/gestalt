@@ -5,6 +5,7 @@ import {
   formatarRef,
   livroPorId,
   NOME_COR,
+  paragrafosDoCapitulo,
   textoParaCopiar,
   vizinho,
   type CorGrifo,
@@ -78,6 +79,7 @@ export function capituloView(id: string, cap: number, verso?: number): View {
           return;
         }
         const versos = texto.caps[cap - 1] ?? [];
+        const nVersos = versos.filter(Boolean).length;
         const titulo = texto.titulos[String(cap)];
         const ant = vizinho(id, cap, -1);
         const prox = vizinho(id, cap, 1);
@@ -98,15 +100,24 @@ export function capituloView(id: string, cap: number, verso?: number): View {
               </button>
               ${controleTamanhoHTML()}
             </header>
+            <header class="flow-head">
+              <h1 class="flow-title">${esc(livro.nome)} ${cap}</h1>
+              <p class="flow-meta">Bíblia Livre · ${nVersos} ${nVersos === 1 ? 'versículo' : 'versículos'}</p>
+              <span class="flow-rule" aria-hidden="true"></span>
+            </header>
             <article class="bible-text" lang="pt-BR">
               ${titulo ? `<p class="ps-title">${esc(titulo)}</p>` : ''}
-              ${versos
-                .map((t, i) => {
-                  if (!t) return '';
-                  const v = i + 1;
-                  const g = state.grifos[chaveVerso(id, cap, v)];
-                  return `<p class="vs" data-v="${v}"><span class="vs-txt${g ? ` hl-${g.cor}` : ''}"><sup class="vn">${v}</sup>${esc(t)}</span></p>`;
-                })
+              ${paragrafosDoCapitulo(versos)
+                .map(
+                  (par) =>
+                    `<p class="par">${par
+                      .map((v) => {
+                        const g = state.grifos[chaveVerso(id, cap, v)];
+                        const num = v === 1 ? `<span class="vn vn-1">1</span>` : `<sup class="vn">${v}</sup>`;
+                        return `<span class="vs" data-v="${v}">${num}<span class="vs-txt${g ? ` hl-${g.cor}` : ''}">${esc(versos[v - 1])}</span></span>`;
+                      })
+                      .join(' ')}</p>`,
+                )
                 .join('')}
             </article>
             <nav class="ch-nav" aria-label="Capítulos">${navBtn(ant, -1)}${navBtn(prox, 1)}</nav>

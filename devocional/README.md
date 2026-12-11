@@ -1,7 +1,7 @@
 # Devocional
 
 App pessoal de leitura diária de devocionais. Vite + TypeScript (sem framework de UI) + Capacitor (Android).
-100% offline: sem login, sem backend, sem rede. A fonte Lora vem embutida no app.
+100% offline: sem login, sem backend, sem rede. A fonte de leitura (Literata) vem embutida no app.
 
 ## Rodar no navegador
 

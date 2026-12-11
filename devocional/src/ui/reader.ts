@@ -47,9 +47,11 @@ export function readerView(data: ISODate): View {
 
         const corpo = dev
           ? html`
-            <span class="tag">${esc(dev.categoria)}</span>
-            <h1 class="reader-title">${esc(dev.titulo)}</h1>
-            <p class="reader-date">${capitalize(weekday(data))}, ${formatDataLonga(data)}</p>
+            <header class="flow-head">
+              <h1 class="flow-title reader-title">${esc(dev.titulo)}</h1>
+              <p class="flow-meta">${capitalize(weekday(data))}, ${formatDataLonga(data)} · ${esc(dev.categoria)}</p>
+              <span class="flow-rule" aria-hidden="true"></span>
+            </header>
             <blockquote class="epigraph">
               <p>${esc(citar(dev.versiculo))}</p>
               <cite>${esc(dev.referencia)}</cite>

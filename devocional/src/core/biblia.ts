@@ -57,6 +57,36 @@ export function posValida(p: unknown): p is PosBiblia {
   return true;
 }
 
+/**
+ * Agrupa os versículos de um capítulo em parágrafos para a leitura corrida.
+ * A Bíblia Livre não marca parágrafos: um novo começa depois de um versículo que fecha
+ * a frase (. ! ? ou aspas/parênteses depois deles) quando o parágrafo já tem `alvo`
+ * caracteres; passando de `max`, quebra em qualquer versículo. Um resto curto no fim
+ * se junta ao parágrafo anterior. Retorna os números dos versículos (versículos vazios ficam de fora).
+ */
+export function paragrafosDoCapitulo(versos: string[], alvo = 480, max = 900): number[][] {
+  const pars: number[][] = [];
+  let atual: number[] = [];
+  let tam = 0;
+  versos.forEach((t, i) => {
+    if (!t) return;
+    atual.push(i + 1);
+    tam += t.length;
+    const fimDeFrase = /[.!?][”’"')\]]*$/.test(t.trim());
+    if ((tam >= alvo && fimDeFrase) || tam >= max) {
+      pars.push(atual);
+      atual = [];
+      tam = 0;
+    }
+  });
+  if (atual.length) {
+    const curto = atual.reduce((n, v) => n + versos[v - 1].length, 0) < 140;
+    if (curto && pars.length) pars[pars.length - 1].push(...atual);
+    else pars.push(atual);
+  }
+  return pars;
+}
+
 export function vizinho(livro: string, cap: number, delta: -1 | 1): PosBiblia | null {
   const i = LIVROS.findIndex((l) => l.id === livro);
   if (i < 0) return null;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   agruparGrifos,
+  carregarTextoLivro,
   aplicarGrifo,
   capitulosComGrifo,
   chaveVerso,
@@ -8,6 +9,7 @@ import {
   formatarRef,
   grifoValido,
   lerChave,
+  paragrafosDoCapitulo,
   LIVROS,
   posValida,
   removerGrifos,
@@ -135,5 +137,33 @@ describe('conversor USFX', () => {
     expect(JSON.stringify(r.textos)).not.toContain('nota');
     expect(r.textos.PSA.caps[1]).toEqual(['Por que?', '', 'Pulou.']);
     expect(r.avisos[0]).toMatch(/PSA 2:3/);
+  });
+});
+
+describe('parágrafos da leitura corrida', () => {
+  const v = (n: number, fim = '.') => 'x'.repeat(n - 1) + fim;
+
+  it('quebra em fim de frase depois do tamanho-alvo', () => {
+    expect(paragrafosDoCapitulo([v(300), v(300, ','), v(300), v(300), v(300)], 480)).toEqual([[1, 2, 3], [4, 5]]);
+  });
+
+  it('força a quebra quando passa do máximo, mesmo sem ponto final', () => {
+    expect(paragrafosDoCapitulo([v(500, ','), v(500, ','), v(300)], 480, 900)).toEqual([[1, 2], [3]]);
+  });
+
+  it('resto curto no fim se junta ao parágrafo anterior; vazios ficam de fora', () => {
+    expect(paragrafosDoCapitulo([v(500), v(60), '', v(50)], 480)).toEqual([[1, 2, 4]]);
+    expect(paragrafosDoCapitulo([v(40)])).toEqual([[1]]);
+    expect(paragrafosDoCapitulo([])).toEqual([]);
+  });
+
+  it('cobre todos os versículos, em ordem', async () => {
+    const t = await carregarTextoLivro('PSA');
+    const caps = t!.caps;
+    for (const c of [23, 119]) {
+      const pars = paragrafosDoCapitulo(caps[c - 1]);
+      expect(pars.flat()).toEqual(caps[c - 1].map((_, i) => i + 1).filter((n) => caps[c - 1][n - 1]));
+    }
+    expect(paragrafosDoCapitulo(caps[118]).length).toBeGreaterThan(10);
   });
 });

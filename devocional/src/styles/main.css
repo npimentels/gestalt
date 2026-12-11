@@ -50,7 +50,7 @@
   --safe-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
 
   --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-read: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-read: 'Literata', Georgia, 'Times New Roman', serif;
 
   color-scheme: light;
 }
@@ -792,15 +792,6 @@ svg {
   height: 26px;
 }
 
-.reader-title {
-  font-family: var(--font-read);
-  font-weight: 600;
-  font-size: calc(29px * (1 + (var(--read-scale) - 1) * 0.6));
-  line-height: 1.22;
-  letter-spacing: -0.015em;
-  margin: 16px 0 8px;
-}
-
 .reader-date {
   color: var(--text-3);
   font-size: 13.5px;
@@ -808,16 +799,15 @@ svg {
 }
 
 .epigraph {
-  margin: 0 0 30px;
-  padding: 2px 0 2px 18px;
-  border-left: 3px solid var(--accent);
+  margin: 0 0 28px;
 }
 
 .epigraph p {
   font-family: var(--font-read);
   font-style: italic;
   font-size: calc(17px * var(--read-scale));
-  line-height: 1.6;
+  line-height: 1.7;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
@@ -825,17 +815,27 @@ svg {
   font-style: normal;
   font-size: calc(13px * var(--read-scale));
   font-weight: 600;
-  color: var(--text-2);
+  color: var(--text-3);
 }
 
 .reading p {
   font-family: var(--font-read);
-  font-size: calc(15.5px * var(--read-scale));
-  line-height: 1.8;
-  margin-bottom: 1.15em;
+  font-size: calc(18px * var(--read-scale));
+  line-height: 1.9;
+  margin-bottom: 1em;
   hyphens: auto;
   -webkit-hyphens: auto;
   text-wrap: pretty;
+}
+
+/* letra inicial grande e dourada, como o "1" da Bíblia */
+.reading p:first-child::first-letter {
+  float: left;
+  margin: 0.1em 0.12em 0 0;
+  font-weight: 600;
+  font-size: 3.05em;
+  line-height: 0.9;
+  color: var(--accent);
 }
 
 .reader-foot {
@@ -1150,32 +1150,86 @@ body:has(.reader) #app {
   background: var(--surface-2);
 }
 
+/* Cabeçalho da "leitura corrida" (Bíblia e devocional) */
+.flow-head {
+  padding: 14px 0 0;
+}
+
+.flow-title {
+  font-family: var(--font-read);
+  font-weight: 600;
+  font-size: calc(30px * (1 + (var(--read-scale) - 1) * 0.6));
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+}
+
+.flow-meta {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.flow-rule {
+  display: block;
+  width: 36px;
+  height: 2px;
+  margin: 18px 0 24px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
 .ps-title {
   font-family: var(--font-read);
   font-style: italic;
   color: var(--text-2);
-  font-size: calc(15px * var(--read-scale));
+  font-size: calc(15.5px * var(--read-scale));
   margin-bottom: 12px;
 }
 
-.bible-text .vs {
+/* versículos corridos dentro de parágrafos */
+.bible-text .par {
   font-family: var(--font-read);
-  font-size: calc(17px * var(--read-scale));
-  line-height: 1.75;
-  margin: 0 0 0.4em;
-  cursor: pointer;
+  font-size: calc(18px * var(--read-scale));
+  line-height: 1.9;
+  margin: 0 0 1em;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  text-wrap: pretty;
   -webkit-user-select: none;
   user-select: none;
 }
 
+.bible-text .par::after {
+  content: '';
+  display: table;
+  clear: both;
+}
+
+.bible-text .vs {
+  cursor: pointer;
+}
+
 .vn {
   font-family: var(--font-ui);
-  font-size: 0.6em;
-  font-weight: 700;
+  font-size: 0.58em;
+  font-weight: 600;
   color: var(--text-3);
   vertical-align: 0.5em;
   line-height: 0;
-  margin-right: 0.35em;
+  margin: 0 0.25em 0 0.15em;
+}
+
+/* número grande do início do capítulo */
+.vn-1 {
+  float: left;
+  margin: 0.12em 0.3em 0 0;
+  font-family: var(--font-read);
+  font-size: 2.1em;
+  font-weight: 600;
+  line-height: 1;
+  vertical-align: baseline;
+  color: var(--accent);
 }
 
 .vs-txt {
@@ -1188,19 +1242,19 @@ body:has(.reader) #app {
 }
 
 .hl-amarelo {
-  background: var(--hl-amarelo);
+  background: linear-gradient(transparent 48%, var(--hl-amarelo) 48%);
 }
 
 .hl-verde {
-  background: var(--hl-verde);
+  background: linear-gradient(transparent 48%, var(--hl-verde) 48%);
 }
 
 .hl-azul {
-  background: var(--hl-azul);
+  background: linear-gradient(transparent 48%, var(--hl-azul) 48%);
 }
 
 .hl-rosa {
-  background: var(--hl-rosa);
+  background: linear-gradient(transparent 48%, var(--hl-rosa) 48%);
 }
 
 .vs.sel .vs-txt {
