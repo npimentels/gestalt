@@ -3,11 +3,14 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { montarBackup, nomeArquivoBackup, validarBackup } from '../core/backup';
 import { todayISO } from '../core/dates';
-import { state, substituirDados } from '../core/state';
+import { carregarLivro } from '../core/content';
+import { contar, validarPacote } from '../core/pacote';
+import { PUBLICO_LABEL, PUBLICOS } from '../core/reading';
+import { importarDevocionais, state, substituirDados } from '../core/state';
 import { confirmar, toast } from './feedback';
 
 export async function exportarHistorico() {
-  const backup = montarBackup(state.leituras, state.favoritos, state.grifos);
+  const backup = montarBackup(state.leituras, state.favoritos, state.grifos, new Date(), state.importados);
   const nome = nomeArquivoBackup(todayISO());
   const json = JSON.stringify(backup, null, 2);
   try {
@@ -38,8 +41,8 @@ export async function exportarHistorico() {
   }
 }
 
-/** Abre o seletor de arquivo e restaura (com confirmação). */
-export function restaurarBackup() {
+/** Abre o seletor de arquivo .json e entrega o texto lido. */
+function escolherJson(aoLer: (texto: string) => void | Promise<void>) {
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = 'application/json,.json';
@@ -58,30 +61,75 @@ export function restaurarBackup() {
         toast('Não foi possível ler o arquivo.', 'erro');
         return;
       }
-      const r = validarBackup(texto);
-      if (!r.ok) {
-        toast(`Backup inválido: ${r.erro}`, 'erro');
-        return;
-      }
-      const nLeituras = Object.values(r.backup.leituras).filter((x) => x.lido).length;
-      const nFav = r.backup.favoritos.length;
-      const nGrifos = r.backup.grifos ? Object.keys(r.backup.grifos).length : 0;
-      const ok = await confirmar({
-        titulo: 'Restaurar backup?',
-        mensagem: r.backup.grifos
-          ? `O arquivo tem ${nLeituras} leitura(s), ${nFav} favorito(s) e ${nGrifos} versículo(s) grifado(s). Isso vai substituir seu histórico, favoritos e grifos atuais.`
-          : `O arquivo tem ${nLeituras} leitura(s) e ${nFav} favorito(s). Isso vai substituir seu histórico e favoritos atuais (seus grifos da Bíblia são mantidos).`,
-        ok: 'Substituir',
-      });
-      if (!ok) return;
-      try {
-        await substituirDados(r.backup.leituras, r.backup.favoritos, r.backup.grifos);
-        toast('Backup restaurado com sucesso.');
-      } catch {
-        toast('Erro ao salvar os dados restaurados.', 'erro');
-      }
+      await aoLer(texto);
     },
     { once: true },
   );
   input.click();
+}
+
+/** Importa um pacote gerado pelo Devocional Editor (com confirmação). */
+export function importarPacote() {
+  escolherJson(async (texto) => {
+    const r = validarPacote(texto);
+    if (!r.ok) {
+      toast(r.erro, 'erro');
+      return;
+    }
+    let substitui = 0;
+    for (const p of PUBLICOS) {
+      const novos = Object.keys(r.conteudo[p] ?? {});
+      if (!novos.length) continue;
+      const atual = await carregarLivro(p);
+      substitui += novos.filter((k) => atual[k]).length;
+    }
+    const partes = PUBLICOS.filter((p) => r.porPublico[p]).map((p) => `${PUBLICO_LABEL[p]}: ${r.porPublico[p]}`);
+    const ok = await confirmar({
+      titulo: `Importar ${r.total} ${r.total === 1 ? 'devocional' : 'devocionais'}?`,
+      mensagem:
+        `${partes.join(' · ')}.` +
+        (substitui ? ` ${substitui} ${substitui === 1 ? 'substitui um texto' : 'substituem textos'} que já existe${substitui === 1 ? '' : 'm'} no mesmo dia.` : '') +
+        (r.ignorados ? ` ${r.ignorados} incompleto(s) no arquivo será(ão) ignorado(s).` : ''),
+      ok: 'Importar',
+    });
+    if (!ok) return;
+    try {
+      await importarDevocionais(r.conteudo);
+      toast(`${r.total} ${r.total === 1 ? 'devocional importado' : 'devocionais importados'}.`);
+    } catch {
+      toast('Erro ao salvar os devocionais.', 'erro');
+    }
+  });
+}
+
+/** Abre o seletor de arquivo e restaura (com confirmação). */
+export function restaurarBackup() {
+  escolherJson(async (texto) => {
+    const r = validarBackup(texto);
+    if (!r.ok) {
+      toast(`Backup inválido: ${r.erro}`, 'erro');
+      return;
+    }
+    const nLeituras = Object.values(r.backup.leituras).filter((x) => x.lido).length;
+    const nFav = r.backup.favoritos.length;
+    const nGrifos = r.backup.grifos ? Object.keys(r.backup.grifos).length : 0;
+    const nDev = r.backup.devocionais ? contar(r.backup.devocionais).total : 0;
+    const ok = await confirmar({
+      titulo: 'Restaurar backup?',
+      mensagem:
+        (r.backup.grifos
+          ? `O arquivo tem ${nLeituras} leitura(s), ${nFav} favorito(s) e ${nGrifos} versículo(s) grifado(s). Isso vai substituir seu histórico, favoritos e grifos atuais.`
+          : `O arquivo tem ${nLeituras} leitura(s) e ${nFav} favorito(s). Isso vai substituir seu histórico e favoritos atuais (seus grifos da Bíblia são mantidos).`) +
+        (nDev ? ` Os ${nDev} devocional(is) importado(s) do arquivo serão somados aos seus.` : ''),
+      ok: 'Substituir',
+    });
+    if (!ok) return;
+    try {
+      await substituirDados(r.backup.leituras, r.backup.favoritos, r.backup.grifos);
+      if (r.backup.devocionais) await importarDevocionais(r.backup.devocionais);
+      toast(nDev ? `Backup restaurado, com ${nDev} devocional(is) importado(s).` : 'Backup restaurado com sucesso.');
+    } catch {
+      toast('Erro ao salvar os dados restaurados.', 'erro');
+    }
+  });
 }

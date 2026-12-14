@@ -10,6 +10,8 @@ import {
   type Grifos,
   type PosBiblia,
 } from './biblia';
+import { definirImportados } from './content';
+import { conteudoValido, mesclarConteudo, type Conteudo } from './pacote';
 import { marcarLido, PUBLICOS, type Leituras, type Publico } from './reading';
 
 export type Tema = 'claro' | 'escuro' | 'auto';
@@ -26,6 +28,8 @@ export interface AppState {
   grifos: Grifos;
   /** Último capítulo aberto na Bíblia */
   bibliaPos: PosBiblia | null;
+  /** Devocionais importados do Devocional Editor (valem por cima dos embutidos) */
+  importados: Conteudo;
 }
 
 export const state: AppState = {
@@ -37,6 +41,7 @@ export const state: AppState = {
   tamanhoTexto: ESCALA_PADRAO,
   grifos: {},
   bibliaPos: null,
+  importados: {},
 };
 
 type Listener = () => void;
@@ -49,7 +54,7 @@ const emit = () => listeners.forEach((fn) => fn());
 
 export async function carregarEstado(): Promise<void> {
   const s = getStore();
-  const [leituras, favoritos, publico, tema, tamanho, grifos, pos] = await Promise.all([
+  const [leituras, favoritos, publico, tema, tamanho, grifos, pos, importados] = await Promise.all([
     s.get<Leituras>(KEYS.leituras),
     s.get<ISODate[]>(KEYS.favoritos),
     s.get<Publico>(KEYS.audience),
@@ -57,7 +62,10 @@ export async function carregarEstado(): Promise<void> {
     s.get<number>(KEYS.tamanhoTexto),
     s.get<Grifos>(KEYS.grifos),
     s.get<PosBiblia>(KEYS.bibliaPos),
+    s.get<Conteudo>(KEYS.importados),
   ]);
+  state.importados = conteudoValido(importados);
+  definirImportados(state.importados);
   state.grifos = limparGrifos(grifos);
   state.bibliaPos = posValida(pos) ? pos : null;
   state.tamanhoTexto = nivelValido(tamanho);
@@ -142,6 +150,15 @@ export async function substituirDados(leituras: Leituras, favoritos: ISODate[], 
   state.leituras = leituras;
   state.favoritos = favoritos;
   if (grifos) state.grifos = grifos;
+  emit();
+}
+
+/** Acrescenta devocionais importados (em dia repetido, vale o novo). */
+export async function importarDevocionais(novo: Conteudo) {
+  const c = mesclarConteudo(state.importados, novo);
+  await getStore().set(KEYS.importados, c);
+  state.importados = c;
+  definirImportados(c);
   emit();
 }
 

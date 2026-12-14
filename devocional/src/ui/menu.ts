@@ -1,6 +1,6 @@
 import { CREDITO_BIBLIA } from '../core/biblia';
 import { setTema, state, type Tema } from '../core/state';
-import { exportarHistorico, restaurarBackup } from './backup-ui';
+import { exportarHistorico, importarPacote, restaurarBackup } from './backup-ui';
 import { icons } from './icons';
 import { aplicarTema } from './theme';
 
@@ -34,6 +34,11 @@ export function montarMenu(): HTMLElement {
         ).join('')}
       </div>
 
+      <p class="drawer-label">Conteúdo</p>
+      <div class="drawer-list">
+        <button type="button" class="drawer-item" data-acao="importar">${icons.book}<span>Importar devocionais</span></button>
+      </div>
+
       <p class="drawer-label">Dados</p>
       <div class="drawer-list">
         <button type="button" class="drawer-item" data-acao="exportar">${icons.share}<span>Exportar histórico</span></button>
@@ -65,6 +70,9 @@ export function montarMenu(): HTMLElement {
     if (acao === 'exportar') {
       fecharMenu();
       await exportarHistorico();
+    } else if (acao === 'importar') {
+      fecharMenu();
+      importarPacote();
     } else if (acao === 'restaurar') {
       fecharMenu();
       restaurarBackup();

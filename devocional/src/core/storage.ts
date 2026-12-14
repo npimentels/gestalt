@@ -17,6 +17,7 @@ export const KEYS = {
   tamanhoTexto: 'tamanho_texto',
   grifos: 'grifos',
   bibliaPos: 'biblia_pos',
+  importados: 'devocionais_importados',
 } as const;
 
 export class PreferencesStore implements KeyValueStore {

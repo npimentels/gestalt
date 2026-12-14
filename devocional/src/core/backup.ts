@@ -1,5 +1,6 @@
 import { grifoValido, type Grifos } from './biblia';
 import { isValidISO, type ISODate } from './dates';
+import { contar, conteudoValido, type Conteudo } from './pacote';
 import { PUBLICOS, type Leituras, type Publico } from './reading';
 
 export const BACKUP_VERSAO = 1;
@@ -11,6 +12,8 @@ export interface Backup {
   favoritos: ISODate[];
   /** Versículos grifados na Bíblia (opcional: backups antigos não têm). */
   grifos?: Grifos;
+  /** Devocionais importados do editor (opcional). */
+  devocionais?: Conteudo;
 }
 
 export function montarBackup(
@@ -18,6 +21,7 @@ export function montarBackup(
   favoritos: ISODate[],
   grifos: Grifos = {},
   agora = new Date(),
+  devocionais: Conteudo = {},
 ): Backup {
   return {
     versao: BACKUP_VERSAO,
@@ -25,6 +29,7 @@ export function montarBackup(
     leituras,
     favoritos: [...favoritos].sort(),
     grifos,
+    ...(contar(devocionais).total ? { devocionais } : {}),
   };
 }
 
@@ -91,6 +96,11 @@ export function validarBackup(texto: string): ResultadoValidacao {
       grifos[k] = g;
     }
   }
+  let devocionais: Conteudo | undefined;
+  if (o.devocionais !== undefined) {
+    devocionais = conteudoValido(o.devocionais);
+    if (!contar(devocionais).total) devocionais = undefined;
+  }
   return {
     ok: true,
     backup: {
@@ -99,6 +109,7 @@ export function validarBackup(texto: string): ResultadoValidacao {
       leituras,
       favoritos: favoritos.sort(),
       ...(grifos ? { grifos } : {}),
+      ...(devocionais ? { devocionais } : {}),
     },
   };
 }

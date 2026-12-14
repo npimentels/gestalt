@@ -21,7 +21,7 @@ export function historyView(): View {
 
       const render = async (animar: boolean) => {
         hojeRender = state.hoje;
-        dadosRender = [state.leituras, state.favoritos];
+        dadosRender = [state.leituras, state.favoritos, state.importados];
         const hoje = state.hoje;
         const [y, m] = hoje.split('-').map(Number);
         const livro = await carregarLivro(state.publico);
@@ -83,7 +83,8 @@ export function historyView(): View {
         if (
           state.hoje !== hojeRender ||
           state.leituras !== dadosRender[0] ||
-          state.favoritos !== dadosRender[1]
+          state.favoritos !== dadosRender[1] ||
+          state.importados !== dadosRender[2]
         ) {
           void render(false);
         }

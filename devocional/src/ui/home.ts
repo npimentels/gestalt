@@ -76,12 +76,14 @@ export const homeView: View = {
     let hojeRender = '';
     let publicoRender = state.publico;
     let leiturasRender = state.leituras;
+    let importadosRender = state.importados;
 
     const render = async (animar: boolean) => {
       const hoje = state.hoje;
       hojeRender = hoje;
       publicoRender = state.publico;
       leiturasRender = state.leituras;
+      importadosRender = state.importados;
       const [livro, painel] = await Promise.all([
         carregarLivro(state.publico),
         carregarPainel(hoje, state.bibliaPos),
@@ -197,7 +199,7 @@ export const homeView: View = {
     const unsub = subscribe(() => {
       if (state.hoje !== hojeRender) void render(true);
       // leituras substituídas (restauração de backup): redesenha sem animar
-      else if (state.leituras !== leiturasRender) void render(false);
+      else if (state.leituras !== leiturasRender || state.importados !== importadosRender) void render(false);
       else if (state.publico !== publicoRender) void trocarPublico();
     });
 

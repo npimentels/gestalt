@@ -18,6 +18,13 @@ Ao fim de **qualquer** mudança no app (código ou conteúdo), gere o APK atuali
    do que o usuário já tem. Avise antes de enviar.
 7. Copie para o scratchpad como `Devocional-<versão>.apk`, envie e faça commit e push.
 
+## Editor (`editor/`)
+
+App separado (Devocional Editor, `app.pessoal.devocional.editor`) que lê fotos com o Claude e gera o pacote que o app
+principal importa. Mudou o editor? Mesmos passos acima dentro de `editor/` (testes, versão em `package.json` e
+`android/app/build.gradle`, build, sync com Node 24, `assembleDebug`, mesmo certificado) e envie `Devocional-Editor-<versão>.apk`.
+Se mexer em `devocional/src/core/formato.ts` ou `pacote.ts`, rode os testes dos dois projetos.
+
 ## Conteúdo novo
 
 Quando o usuário colar devocionais: coloque em `devocional/conteudo/<publico>.txt` no formato `=== MM-DD ===` (ver `devocional/README.md`),

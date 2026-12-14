@@ -34,6 +34,11 @@ npm run build      # gera dist/
 2. Rode `npm run importar`. Os JSONs em `src/data/` são **mesclados**: a mesma data é sobrescrita e o resto fica como está.
 3. Rode `npm run android` para levar o conteúdo novo ao app (veja abaixo).
 
+Sem computador: o app **Devocional Editor** (`../editor`) lê fotos das páginas com o Claude, deixa revisar
+e salva um `devocionais-AAAA-MM-DD.json`. No app, *Menu › Importar devocionais* abre esse arquivo. Os
+importados ficam guardados no aparelho (chave `devocionais_importados`), valem por cima dos embutidos no
+mesmo dia e entram no backup.
+
 ## Bíblia
 
 O app traz a **Bíblia Livre (BLIVRE)** completa (66 livros), © 2018 Diego Santos, Mario Sérgio e Marco Teles,
@@ -81,7 +86,7 @@ conteudo/          textos simples (entrada do importador)
 scripts/           parser.mjs (puro, testado) e importar.mjs (CLI)
 src/data/          adulto.json, jovem.json, mulher.json (chave "MM-DD")
 src/data/biblia/   Bíblia Livre: index.json + livros/<ID>.json
-src/core/          datas, storage, leitura/sequência, conteúdo, Bíblia/grifos, backup, estado, virada do dia
+src/core/          formato e pacote (compartilhados com o editor), datas, storage, leitura/sequência, conteúdo, Bíblia/grifos, backup, estado, virada do dia
 src/ui/            telas (home, reader, history, biblia/), menu, nav, balões/toast/diálogo, ícones
 src/styles/        main.css (variáveis de tema claro/escuro)
 tests/             Vitest
@@ -91,7 +96,7 @@ android/           projeto nativo gerado pelo Capacitor
 ## Dados
 
 Ficam no `@capacitor/preferences`, nas chaves `leituras`, `favoritos`, `audience`, `tema`, `tamanho_texto`,
-`grifos` e `biblia_pos` (`{ livro, cap, verso, em }`)
+`grifos`, `biblia_pos` (`{ livro, cap, verso, em }`) e `devocionais_importados`
 (a interface está em `src/core/storage.ts`). A sequência nunca é salva: é calculada ao abrir o app.
 No menu, *Exportar histórico* gera `devocional-backup-AAAA-MM-DD.json`; *Restaurar backup* valida o arquivo
 e pede confirmação antes de substituir os dados.
