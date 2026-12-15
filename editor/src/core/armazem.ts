@@ -11,6 +11,10 @@ import type { Uso } from './ia';
 export interface Config {
   chave: string;
   publico: Publico;
+  /** Token do GitHub (só permissão de Gist), para publicar online. */
+  token: string;
+  /** Gist onde os devocionais ficam publicados ("" = ainda não publicou). */
+  gist: string;
 }
 
 async function ler<T>(key: string, padrao: T): Promise<T> {
@@ -25,7 +29,7 @@ async function ler<T>(key: string, padrao: T): Promise<T> {
 const gravar = (key: string, v: unknown) => Preferences.set({ key, value: JSON.stringify(v) });
 
 export const armazem = {
-  config: () => ler<Config>('config', { chave: '', publico: 'adulto' }),
+  config: () => ler<Config>('config', { chave: '', publico: 'adulto', token: '', gist: '' }),
   salvarConfig: (c: Config) => gravar('config', c),
   rascunhos: () => ler<Rascunho[]>('rascunhos', []),
   salvarRascunhos: (r: Rascunho[]) => gravar('rascunhos', r),

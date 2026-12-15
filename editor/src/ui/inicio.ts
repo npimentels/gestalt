@@ -18,6 +18,7 @@ import { pendencias } from '../core/montagem';
 import type { Publico, Rascunho } from '../core/tipos';
 import { confirmar } from '../../../devocional/src/ui/feedback';
 import { exportar } from './exportar';
+import { publicarOnline } from './publicar';
 import { ic } from './icones';
 import { MESES_CURTOS } from './datas';
 import { ir } from './rotas';
@@ -85,7 +86,7 @@ function linha(r: Rascunho, repetidos: Set<string>): string {
   if (falta.length) chips.push(`<span class="chip chip-aviso">Falta ${esc(falta.join(', '))}</span>`);
   else if (r.duvidas.length && !r.revisado) chips.push(`<span class="chip chip-aviso">${r.duvidas.length} ${r.duvidas.length === 1 ? 'dúvida' : 'dúvidas'}</span>`);
   if (r.mmdd && repetidos.has(`${r.publico}/${r.mmdd}`)) chips.push(`<span class="chip chip-aviso">Dia repetido</span>`);
-  if (r.exportado_em) chips.push(`<span class="chip">No app</span>`);
+  if (r.exportado_em) chips.push(`<span class="chip">Enviado</span>`);
   const [mm, dd] = r.mmdd ? r.mmdd.split('-') : ['', ''];
   return `
     <li>
@@ -121,7 +122,7 @@ function listaRascunhos(): string {
   return `
     <div class="lista-top">
       <p class="muted">${rs.length} ${rs.length === 1 ? 'devocional' : 'devocionais'}${aRevisar ? ` · ${aRevisar} a revisar` : ' · tudo revisado'}</p>
-      ${exportados ? `<button type="button" class="mini mini-ghost" data-acao="limpar">Remover os que já estão no app</button>` : ''}
+      ${exportados ? `<button type="button" class="mini mini-ghost" data-acao="limpar">Remover os já enviados</button>` : ''}
     </div>
     ${porPublico
       .map(
@@ -174,7 +175,13 @@ export function inicioView(el: HTMLElement) {
       </div>
       ${
         estado.rascunhos.length
-          ? `<div class="rodape-fixo"><button type="button" class="btn btn-primary btn-block" data-acao="exportar" ${prontos ? '' : 'disabled'}>
+          ? estado.config.token
+            ? `<div class="rodape-fixo"><div class="rodape-linha">
+                <button type="button" class="btn btn-primary" data-acao="publicar" ${prontos ? '' : 'disabled'}>
+                  ${ic.cloud}Publicar${prontos ? ` (${prontos})` : ''}</button>
+                <button type="button" class="btn btn-secondary btn-icone" data-acao="exportar" ${prontos ? '' : 'disabled'} aria-label="Salvar arquivo">${ic.share}</button>
+              </div></div>`
+            : `<div class="rodape-fixo"><button type="button" class="btn btn-primary btn-block" data-acao="exportar" ${prontos ? '' : 'disabled'}>
               ${ic.share}Enviar para o app${prontos ? ` (${prontos})` : ''}</button></div>`
           : ''
       }`;
@@ -217,12 +224,14 @@ export function inicioView(el: HTMLElement) {
         return;
       case 'exportar':
         return exportar();
+      case 'publicar':
+        return publicarOnline();
       case 'limpar': {
         const ids = estado.rascunhos.filter((r) => r.exportado_em).map((r) => r.id);
         if (
           await confirmar({
             titulo: `Remover ${ids.length} do editor?`,
-            mensagem: 'Eles já foram enviados ao app. Saem só daqui do editor, junto com as fotos.',
+            mensagem: 'Eles já foram enviados ao app (ou publicados). Saem só daqui do editor, junto com as fotos.',
             ok: 'Remover',
           })
         ) {

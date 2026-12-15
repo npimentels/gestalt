@@ -2,6 +2,8 @@ import { CREDITO_BIBLIA } from '../core/biblia';
 import { setTema, state, type Tema } from '../core/state';
 import { exportarHistorico, importarPacote, restaurarBackup } from './backup-ui';
 import { icons } from './icons';
+import { onlineAtual, quandoVerificou } from '../core/sincronia';
+import { atualizarOnline } from './online-ui';
 import { aplicarTema } from './theme';
 
 const TEMAS: { id: Tema; label: string }[] = [
@@ -36,6 +38,7 @@ export function montarMenu(): HTMLElement {
 
       <p class="drawer-label">Conteúdo</p>
       <div class="drawer-list">
+        <button type="button" class="drawer-item" data-acao="online" hidden>${icons.restore}<span>Atualizar devocionais<small class="drawer-sub" data-online-sub></small></span></button>
         <button type="button" class="drawer-item" data-acao="importar">${icons.book}<span>Importar devocionais</span></button>
       </div>
 
@@ -70,6 +73,9 @@ export function montarMenu(): HTMLElement {
     if (acao === 'exportar') {
       fecharMenu();
       await exportarHistorico();
+    } else if (acao === 'online') {
+      fecharMenu();
+      await atualizarOnline(true);
     } else if (acao === 'importar') {
       fecharMenu();
       importarPacote();
@@ -85,6 +91,10 @@ export function montarMenu(): HTMLElement {
 }
 
 function sincronizar() {
+  const on = onlineAtual();
+  const item = raiz.querySelector<HTMLElement>('[data-acao="online"]')!;
+  item.hidden = !on;
+  if (on) raiz.querySelector('[data-online-sub]')!.textContent = `Online · ${quandoVerificou()}`;
   raiz.querySelectorAll<HTMLElement>('[data-tema]').forEach((b) => {
     const on = b.dataset.tema === state.tema;
     b.classList.toggle('active', on);

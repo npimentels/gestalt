@@ -13,6 +13,10 @@ App Android para montar devocionais a partir de **fotos das páginas** e mandá-
 5. **Enviar para o app**: gera `devocionais-AAAA-MM-DD.json` com os completos em `Documentos/Devocional`
    (ou pelo Compartilhar, se não der). No Devocional: *Menu › Importar devocionais*.
 
+6. **Publicar online** (opcional): em Configurações, cole um token do GitHub (classic, só a caixa "gist").
+   Aparece o botão *Publicar*: ele junta os completos ao que já está no Gist secreto e manda só os meses que mudaram.
+   Na primeira vez, *Conectar* abre o app Devocional já ligado ao Gist; depois o app baixa sozinho.
+
 A fila, os rascunhos e as fotos ficam salvos: fechar o app no meio não perde nada. Erros de chave, crédito ou
 internet param a fila com o motivo; dá para *Tentar de novo* ou *Pular* uma foto.
 
@@ -34,6 +38,7 @@ src/core/esquema.ts    schema (zod) da leitura e instruções para o modelo
 src/core/ia.ts         chamada à API (refusal fallback ligado), erros em português, estimativa de custo
 src/core/imagem.ts     redução e rotação das fotos
 src/core/montagem.ts   transforma leituras em rascunhos (puro, testado)
+src/core/github.ts     publicação no Gist (token, criar/atualizar, erros em português)
 src/core/editor.ts     estado, fila (2 leituras simultâneas, montagem em ordem), exportação
 src/core/armazem.ts    Preferences + fotos em arquivos
 src/ui/                início, revisão, prévia, configurações, exportar, visor de foto

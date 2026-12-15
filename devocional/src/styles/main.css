@@ -1602,6 +1602,25 @@ body.sheet-open #app {
   border-top: 1px solid var(--line);
 }
 
+.drawer-item[hidden] {
+  display: none;
+}
+
+.drawer-item[hidden] + .drawer-item {
+  border-top: 0;
+}
+
+.drawer-item > span {
+  display: grid;
+  padding: 8px 0;
+}
+
+.drawer-sub {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
 .drawer-item svg {
   width: 21px;
   height: 21px;

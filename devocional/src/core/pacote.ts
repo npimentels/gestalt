@@ -16,10 +16,14 @@ export interface Pacote {
   versao: number;
   gerado_em: string;
   conteudo: Conteudo;
+  /** Gist onde o editor publica: importar o arquivo também conecta o app (os próximos chegam sozinhos). */
+  online?: { gist: string };
 }
 
-export function montarPacote(conteudo: Conteudo, agora = new Date()): Pacote {
-  return { tipo: PACOTE_TIPO, versao: PACOTE_VERSAO, gerado_em: agora.toISOString(), conteudo: ordenar(conteudo) };
+export function montarPacote(conteudo: Conteudo, agora = new Date(), gist?: string): Pacote {
+  const p: Pacote = { tipo: PACOTE_TIPO, versao: PACOTE_VERSAO, gerado_em: agora.toISOString(), conteudo: ordenar(conteudo) };
+  if (gist) p.online = { gist };
+  return p;
 }
 
 export function nomeArquivoPacote(hoje: string): string {
@@ -70,7 +74,14 @@ function ordenar(c: Conteudo): Conteudo {
 }
 
 export type ResultadoPacote =
-  | { ok: true; conteudo: Conteudo; total: number; porPublico: Partial<Record<Publico, number>>; ignorados: number }
+  | {
+      ok: true;
+      conteudo: Conteudo;
+      total: number;
+      porPublico: Partial<Record<Publico, number>>;
+      ignorados: number;
+      gist?: string;
+    }
   | { ok: false; erro: string };
 
 /** Valida o texto de um arquivo de pacote. Não altera nada. */
@@ -100,5 +111,7 @@ export function validarPacote(texto: string): ResultadoPacote {
   const conteudo = conteudoValido(o.conteudo);
   const { total, porPublico } = contar(conteudo);
   if (!total) return { ok: false, erro: 'Nenhum devocional válido no arquivo.' };
-  return { ok: true, conteudo, total, porPublico, ignorados: recebidos - total };
+  const online = o.online as { gist?: unknown } | undefined;
+  const gist = online && typeof online.gist === 'string' && /^[0-9a-f]{20,40}$/.test(online.gist) ? online.gist : undefined;
+  return { ok: true, conteudo, total, porPublico, ignorados: recebidos - total, ...(gist ? { gist } : {}) };
 }

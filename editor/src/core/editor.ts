@@ -20,7 +20,7 @@ export const MAX_FOTOS_POR_VEZ = 62;
 const LEITURAS_SIMULTANEAS = 2;
 
 export const estado = {
-  config: { chave: '', publico: 'adulto' } as Config,
+  config: { chave: '', publico: 'adulto', token: '', gist: '' } as Config,
   rascunhos: [] as Rascunho[],
   fila: [] as ItemFila[],
   lotes: {} as Record<string, EstadoLote>,
@@ -52,7 +52,12 @@ export async function carregar() {
     armazem.lotes(),
     armazem.gasto(),
   ]);
-  estado.config = { chave: config.chave ?? '', publico: PUBLICOS.includes(config.publico) ? config.publico : 'adulto' };
+  estado.config = {
+    chave: config.chave ?? '',
+    publico: PUBLICOS.includes(config.publico) ? config.publico : 'adulto',
+    token: config.token ?? '',
+    gist: config.gist ?? '',
+  };
   estado.rascunhos = rascunhos;
   // uma leitura interrompida (app fechado) volta para a fila
   estado.fila = fila.map((i) => (i.status === 'lendo' ? { ...i, status: 'esperando' } : i));
@@ -285,7 +290,7 @@ export function montarExportacao(rascunhos = estado.rascunhos) {
       texto: r.texto.trim(),
     };
   }
-  return { pacote: montarPacote(conteudo), prontos, incompletos: rascunhos.length - prontos.length };
+  return { pacote: montarPacote(conteudo, new Date(), estado.config.gist || undefined), conteudo, prontos, incompletos: rascunhos.length - prontos.length };
 }
 
 export const publicoValido = (p: string): p is Publico => PUBLICOS.includes(p as Publico);

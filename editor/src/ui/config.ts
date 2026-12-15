@@ -3,6 +3,8 @@ import { esc } from '../../../devocional/src/ui/dom';
 import { confirmar, toast } from '../../../devocional/src/ui/feedback';
 import { estado, processar, salvarConfig, zerarGasto } from '../core/editor';
 import { custoEstimado, testarChave } from '../core/ia';
+import { testarToken } from '../core/github';
+import { conectarApp } from './publicar';
 import type { Publico } from '../core/tipos';
 import { ic } from './icones';
 import { voltar } from './rotas';
@@ -37,6 +39,37 @@ export function configView(el: HTMLElement) {
             <li>Em <strong>API Keys</strong>, toque em <em>Create Key</em>, copie a chave (começa com <code>sk-ant-</code>) e cole aqui.</li>
           </ol>
           <p>As fotos vão para a Anthropic só para serem transcritas. A chave não sai deste celular, a não ser nos pedidos de leitura.</p>
+        </details>
+      </section>
+
+      <section class="card cfg">
+        <h2 class="cfg-t">${ic.cloud}Publicar online (GitHub)</h2>
+        <p class="muted">Com um token do GitHub, o botão <strong>Publicar</strong> guarda os devocionais num Gist secreto da sua conta e o app Devocional baixa sozinho.</p>
+        <div class="chave-linha">
+          <input name="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
+            placeholder="ghp_… ou github_pat_…" value="${esc(estado.config.token)}" aria-label="Token do GitHub" />
+          <button type="button" class="icon-btn" data-acao="mostrar-token" aria-label="Mostrar o token">${ic.eye}</button>
+        </div>
+        <div class="cfg-acoes">
+          <button type="button" class="btn btn-primary" data-acao="testar-token">Salvar e testar</button>
+        </div>
+        <p class="cfg-status" data-gh-status aria-live="polite"></p>
+        ${
+          estado.config.gist
+            ? `<div class="gh-acoes">
+                <button type="button" class="btn btn-secondary" data-acao="conectar-app">${ic.arrowRight}Conectar o app Devocional</button>
+                <a class="gh-link" href="https://gist.github.com/${esc(estado.config.gist)}">Ver a publicação no GitHub</a>
+              </div>`
+            : ''
+        }
+        <details class="ajuda">
+          <summary>Como criar o token (2 minutos)</summary>
+          <ol>
+            <li>No navegador, entre em <strong>github.com</strong> › sua foto › <strong>Settings</strong> › <strong>Developer settings</strong> › <strong>Personal access tokens</strong> › <strong>Tokens (classic)</strong>.</li>
+            <li>Toque em <em>Generate new token (classic)</em>. Em <em>Note</em> escreva "Devocional Editor"; em <em>Expiration</em> escolha a validade (pode ser <em>No expiration</em>).</li>
+            <li>Marque <strong>só a caixa "gist"</strong>, gere o token, copie (começa com <code>ghp_</code>) e cole aqui.</li>
+          </ol>
+          <p>Com só "gist", o token não mexe nos seus repositórios. O Gist é secreto: não aparece em buscas nem no seu perfil, mas quem tiver o link consegue ler.</p>
         </details>
       </section>
 
@@ -104,6 +137,38 @@ export function configView(el: HTMLElement) {
         }
         return;
       }
+      case 'mostrar-token': {
+        const t = el.querySelector<HTMLInputElement>('[name=token]')!;
+        t.type = t.type === 'password' ? 'text' : 'password';
+        return;
+      }
+      case 'testar-token': {
+        const t = el.querySelector<HTMLInputElement>('[name=token]')!;
+        const st = el.querySelector<HTMLElement>('[data-gh-status]')!;
+        const token = t.value.trim();
+        t.value = token;
+        await salvarConfig({ token });
+        st.className = 'cfg-status';
+        if (!token) {
+          st.textContent = 'Token apagado. O botão Publicar some da tela inicial.';
+          return;
+        }
+        b.disabled = true;
+        st.textContent = 'Testando…';
+        try {
+          const login = await testarToken(token);
+          st.className = 'cfg-status ok';
+          st.textContent = `Token funcionando${login ? ` (conta ${login})` : ''}. Agora é só tocar em Publicar.`;
+        } catch (err) {
+          st.className = 'cfg-status erro';
+          st.textContent = (err as Error).message;
+        } finally {
+          b.disabled = false;
+        }
+        return;
+      }
+      case 'conectar-app':
+        return conectarApp();
       case 'zerar':
         if (await confirmar({ titulo: 'Zerar a conta?', mensagem: 'O gasto estimado volta para zero. Não muda nada na sua conta da Anthropic.', ok: 'Zerar' })) {
           await zerarGasto();

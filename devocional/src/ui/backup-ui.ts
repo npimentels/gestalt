@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { conectarOnline, onlineAtual, sincronizarOnline } from '../core/sincronia';
 import { montarBackup, nomeArquivoBackup, validarBackup } from '../core/backup';
 import { todayISO } from '../core/dates';
 import { carregarLivro } from '../core/content';
@@ -95,7 +96,14 @@ export function importarPacote() {
     if (!ok) return;
     try {
       await importarDevocionais(r.conteudo);
-      toast(`${r.total} ${r.total === 1 ? 'devocional importado' : 'devocionais importados'}.`);
+      if (r.gist && onlineAtual()?.gist !== r.gist) {
+        // o arquivo veio de um editor que publica online: liga o app a ele
+        await conectarOnline(r.gist);
+        void sincronizarOnline(true);
+        toast(`${r.total} ${r.total === 1 ? 'devocional importado' : 'devocionais importados'}. Os próximos chegam sozinhos pela internet.`);
+      } else {
+        toast(`${r.total} ${r.total === 1 ? 'devocional importado' : 'devocionais importados'}.`);
+      }
     } catch {
       toast('Erro ao salvar os devocionais.', 'erro');
     }

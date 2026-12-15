@@ -23,7 +23,7 @@ Ao fim de **qualquer** mudança no app (código ou conteúdo), gere o APK atuali
 App separado (Devocional Editor, `app.pessoal.devocional.editor`) que lê fotos com o Claude e gera o pacote que o app
 principal importa. Mudou o editor? Mesmos passos acima dentro de `editor/` (testes, versão em `package.json` e
 `android/app/build.gradle`, build, sync com Node 24, `assembleDebug`, mesmo certificado) e envie `Devocional-Editor-<versão>.apk`.
-Se mexer em `devocional/src/core/formato.ts` ou `pacote.ts`, rode os testes dos dois projetos.
+Se mexer em `devocional/src/core/formato.ts`, `pacote.ts` ou `online.ts`, rode os testes dos dois projetos.
 
 ## Conteúdo novo
 

@@ -39,6 +39,13 @@ e salva um `devocionais-AAAA-MM-DD.json`. No app, *Menu › Importar devocionais
 importados ficam guardados no aparelho (chave `devocionais_importados`), valem por cima dos embutidos no
 mesmo dia e entram no backup.
 
+**Online:** com um token do GitHub (só permissão "gist"), o editor **publica** num Gist secreto da conta
+(um arquivo `devocionais-<publico>-<MM>.json` por público e mês, cada um um pacote). O app se conecta pelo botão
+*Conectar o app Devocional* do editor (link `devocional://conectar?gist=<id>`) ou importando uma vez um arquivo do
+editor (o pacote leva o id do Gist). Depois, ao abrir ou voltar ao app (no máximo a cada 10 min, com ETag) e em
+*Menu › Atualizar devocionais*, ele baixa e junta os novos (`src/core/sincronia.ts`, chave `devocionais_online`).
+Sem internet nada muda. É a única coisa que o app busca na rede.
+
 ## Bíblia
 
 O app traz a **Bíblia Livre (BLIVRE)** completa (66 livros), © 2018 Diego Santos, Mario Sérgio e Marco Teles,

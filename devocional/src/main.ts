@@ -9,6 +9,8 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { iniciarDayWatch } from './core/daywatch';
 import { aplicarEscala } from './core/textsize';
 import { carregarEstado, state } from './core/state';
+import { carregarOnline } from './core/sincronia';
+import { abrirLink, atualizarOnline } from './ui/online-ui';
 import { esconderBalao } from './ui/feedback';
 import { historyView } from './ui/history';
 import { homeView } from './ui/home';
@@ -57,12 +59,14 @@ function renderRota() {
 
 async function iniciar() {
   await carregarEstado();
+  await carregarOnline();
   aplicarEscala(state.tamanhoTexto);
   iniciarTema();
   document.body.append(montarNav(), montarMenu());
   onRota(renderRota);
   renderRota();
   iniciarDayWatch();
+  void atualizarOnline();
 
   if (Capacitor.isNativePlatform()) {
     App.addListener('backButton', () => {
@@ -75,6 +79,15 @@ async function iniciar() {
       if (r.nome === 'capitulo' && veioDoInicio()) return voltar({ nome: 'home' });
       trocarPara(pai);
     });
+    // link "Conectar o app" vindo do Devocional Editor
+    App.addListener('appUrlOpen', ({ url }) => void abrirLink(url));
+    App.getLaunchUrl()
+      .then((r) => {
+        if (r?.url) void abrirLink(r.url);
+      })
+      .catch(() => {});
+    // voltou ao app: confere se chegou devocional novo (no máximo a cada 10 min)
+    App.addListener('resume', () => void atualizarOnline());
     requestAnimationFrame(() => SplashScreen.hide({ fadeOutDuration: 200 }).catch(() => {}));
   }
 }

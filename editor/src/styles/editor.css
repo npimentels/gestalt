@@ -354,6 +354,23 @@
   display: flex;
 }
 
+.rodape-linha {
+  display: flex;
+  gap: 10px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.rodape-linha .btn-primary {
+  flex: 1;
+}
+
+.btn-icone {
+  width: 52px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
 .rodape-fixo .btn:disabled {
   opacity: 0.4;
 }
@@ -673,4 +690,24 @@
   text-align: center;
   font-size: 12.5px;
   margin-top: 26px !important;
+}
+
+.gh-conta {
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.gh-acoes {
+  display: grid;
+  gap: 8px;
+}
+
+.gh-acoes .btn {
+  min-height: 46px;
+}
+
+.gh-link {
+  color: var(--text-2);
+  font-size: 13.5px;
+  text-align: center;
 }
