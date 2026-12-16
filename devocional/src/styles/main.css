@@ -156,6 +156,9 @@ svg {
 #app {
   max-width: 520px;
   margin: 0 auto;
+  /* A tela que entra desliza de lado: sem isto a página fica mais larga que o celular por um instante,
+     o Android "afasta" a página para caber e tudo que é fixo (barra de baixo, setas) sai do lugar. */
+  overflow-x: clip;
   padding: calc(var(--safe-top) + 22px) calc(var(--safe-right) + 20px)
     calc(var(--safe-bottom) + 112px) calc(var(--safe-left) + 20px);
 }
@@ -2488,8 +2491,9 @@ body.sheet-open .bottom-nav {
   }
 }
 
+html,
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* ==========================================================================
