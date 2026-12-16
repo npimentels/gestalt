@@ -740,9 +740,9 @@ svg {
   padding-bottom: 0;
 }
 
-/* Sem barra inferior na leitura: menos espaço extra embaixo */
+/* Leitura: espaço para a barra inferior, que volta ao rolar para cima e no fim do texto */
 body:has(.reader) #app {
-  padding-bottom: calc(var(--safe-bottom) + 32px);
+  padding-bottom: calc(var(--safe-bottom) + 104px);
 }
 
 /* ---------- Histórico ---------- */
@@ -1205,7 +1205,7 @@ body:has(.reader) #app {
 }
 
 body:has(.chapter) #app {
-  padding-bottom: calc(var(--safe-bottom) + 32px);
+  padding-bottom: calc(var(--safe-bottom) + 104px);
 }
 
 body.sheet-open #app {
@@ -1363,10 +1363,12 @@ body.sheet-open #app {
   border-radius: 999px;
   background: var(--nav-bg);
   box-shadow: var(--shadow-nav);
-  transition: transform 0.25s ease, opacity 0.2s ease;
+  transition: transform 0.34s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.25s ease;
 }
 
-.bottom-nav.hidden {
+.bottom-nav.hidden,
+.bottom-nav.recolhida,
+body.sheet-open .bottom-nav {
   transform: translate(-50%, 140%);
   opacity: 0;
   pointer-events: none;
