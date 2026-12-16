@@ -151,7 +151,7 @@ export function rotaPai(r: Rota): Rota | null {
 
 /** Aba da barra inferior a que a rota pertence. */
 export function abaDe(r: Rota): 'home' | 'biblia' | 'licao' | 'devocionais' {
-  if (r.nome === 'devocionais') return 'devocionais';
+  if (r.nome === 'devocionais' || r.nome === 'ler') return 'devocionais';
   if (r.nome === 'licao' || r.nome === 'trimestres' || r.nome === 'trimestre' || r.nome === 'semana' || r.nome === 'estudo') return 'licao';
   if (r.nome === 'biblia' || r.nome === 'grifos' || r.nome === 'livro' || r.nome === 'capitulo') return 'biblia';
   return 'home';
