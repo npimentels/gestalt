@@ -1,5 +1,6 @@
 import { todayISO, type ISODate } from './dates';
 import { getStore, KEYS } from './storage';
+import { limparNome } from './saudacao';
 import { ESCALA_PADRAO, nivelValido } from './textsize';
 import {
   aplicarGrifo,
@@ -30,6 +31,10 @@ export interface AppState {
   bibliaPos: PosBiblia | null;
   /** Devocionais importados do Devocional Editor (valem por cima dos embutidos) */
   importados: Conteudo;
+  /** Nome para a saudação ("Bom dia, Ana"); "" = sem nome */
+  nome: string;
+  /** Já perguntou o nome uma vez (não pergunta de novo ao abrir) */
+  nomePerguntado: boolean;
 }
 
 export const state: AppState = {
@@ -42,6 +47,8 @@ export const state: AppState = {
   grifos: {},
   bibliaPos: null,
   importados: {},
+  nome: '',
+  nomePerguntado: false,
 };
 
 type Listener = () => void;
@@ -54,7 +61,7 @@ const emit = () => listeners.forEach((fn) => fn());
 
 export async function carregarEstado(): Promise<void> {
   const s = getStore();
-  const [leituras, favoritos, publico, tema, tamanho, grifos, pos, importados] = await Promise.all([
+  const [leituras, favoritos, publico, tema, tamanho, grifos, pos, importados, nome, perguntado] = await Promise.all([
     s.get<Leituras>(KEYS.leituras),
     s.get<ISODate[]>(KEYS.favoritos),
     s.get<Publico>(KEYS.audience),
@@ -63,7 +70,11 @@ export async function carregarEstado(): Promise<void> {
     s.get<Grifos>(KEYS.grifos),
     s.get<PosBiblia>(KEYS.bibliaPos),
     s.get<Conteudo>(KEYS.importados),
+    s.get<string>(KEYS.nome),
+    s.get<boolean>(KEYS.nomePerguntado),
   ]);
+  state.nome = limparNome(nome);
+  state.nomePerguntado = perguntado === true || !!state.nome;
   state.importados = conteudoValido(importados);
   definirImportados(state.importados);
   state.grifos = limparGrifos(grifos);
@@ -80,6 +91,14 @@ export async function setPublico(p: Publico) {
   if (state.publico === p) return;
   state.publico = p;
   await getStore().set(KEYS.audience, p);
+  emit();
+}
+
+export async function setNome(nome: string) {
+  state.nome = limparNome(nome);
+  state.nomePerguntado = true;
+  await getStore().set(KEYS.nome, state.nome);
+  await getStore().set(KEYS.nomePerguntado, true);
   emit();
 }
 

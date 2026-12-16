@@ -1,21 +1,25 @@
 import { formatDiaMes, weekday, type ISODate } from '../core/dates';
 import { carregarLivro, citar, devocionalDoDia, type Devocional } from '../core/content';
-import {
-  calcularSequencia,
-  lidoNoPrazo,
-  PUBLICOS,
-  PUBLICO_LABEL,
-  STATUS_LABEL,
-  statusDoDia,
-  ultimosDias,
-} from '../core/reading';
+import { calcularSequencia, lidoNoPrazo, PUBLICOS, PUBLICO_LABEL, STATUS_LABEL, statusDoDia } from '../core/reading';
+import { saudacao } from '../core/saudacao';
 import { alternarFavorito, isFavorito, setPublico, state, subscribe } from '../core/state';
-import { esc, html, reducedMotion, replayClass } from './dom';
+import { capitalize as capitalizar, esc, html, reducedMotion, replayClass } from './dom';
 import { mostrarBalao } from './feedback';
 import { icons } from './icons';
 import { carregarPainel, continuarBibliaHTML, versiculoDoDiaHTML } from './home-biblia';
 import { abrirDoInicio, irPara, trocarPara } from './router';
 import type { View } from './view';
+import { jornadaHTML, mesDe, mudarMes, type MesVisto } from './jornada';
+import { abrirNome } from './nome';
+import { abrirSequencia } from './sequencia';
+
+// Pergunta o nome só uma vez por abertura do app (e só se nunca perguntou).
+let nomeJaPedido = false;
+
+function saudacaoHTML(): string {
+  const s = saudacao();
+  return state.nome ? `${s}, <span class="greet-nome">${esc(state.nome)}</span>` : `${s}!`;
+}
 
 // Lembra se o foguinho já estava aceso, para animar só quando acende.
 let foguinhoAceso: { dia: ISODate; aceso: boolean } | null = null;
@@ -44,32 +48,6 @@ function cardHTML(dev: Devocional | null, data: ISODate): string {
     </button>`;
 }
 
-function jornadaHTML(hoje: ISODate): string {
-  const dias = ultimosDias(hoje, 10);
-  const quadrados = dias
-    .map((d, i) => {
-      const st = statusDoDia(d, hoje, state.leituras);
-      const extra = d === hoje ? ' is-today' : '';
-      return `<button type="button" class="sq sq-${st}${extra}" style="--i:${i}" data-dia="${d}"
-        aria-label="${esc(formatDiaMes(d))}: ${STATUS_LABEL[st]}"></button>`;
-    })
-    .join('');
-  return html`
-    <div class="journey-head">
-      <h3>Sua jornada</h3>
-      <span class="muted">Últimos 10 dias</span>
-    </div>
-    <div class="journey-track">
-      <div class="journey-line" aria-hidden="true"></div>
-      ${quadrados}
-    </div>
-    <div class="legend" aria-hidden="true">
-      <span><i class="dot sq-prazo"></i>No prazo</span>
-      <span><i class="dot sq-atrasado"></i>Atrasado</span>
-      <span><i class="dot sq-nao_lido"></i>Não lido</span>
-    </div>`;
-}
-
 export const homeView: View = {
   mount(el) {
     let ativo = true;
@@ -77,6 +55,8 @@ export const homeView: View = {
     let publicoRender = state.publico;
     let leiturasRender = state.leituras;
     let importadosRender = state.importados;
+    let nomeRender = state.nome;
+    let mesVisto: MesVisto = mesDe(state.hoje);
 
     const render = async (animar: boolean) => {
       const hoje = state.hoje;
@@ -84,6 +64,8 @@ export const homeView: View = {
       publicoRender = state.publico;
       leiturasRender = state.leituras;
       importadosRender = state.importados;
+      nomeRender = state.nome;
+      if (mesVisto.ano * 12 + mesVisto.mes > mesDe(hoje).ano * 12 + mesDe(hoje).mes) mesVisto = mesDe(hoje);
       const [livro, painel] = await Promise.all([
         carregarLivro(state.publico),
         carregarPainel(hoje, state.bibliaPos),
@@ -99,9 +81,9 @@ export const homeView: View = {
       el.innerHTML = html`
         <section class="screen home ${animar ? 'enter' : ''}">
           <header class="home-head">
-            <div>
-              <p class="weekday">${weekday(hoje)}</p>
-              <h1 class="date-big">${formatDiaMes(hoje)}</h1>
+            <div class="greet-box">
+              <p class="greet-date">${capitalizar(weekday(hoje))}, ${formatDiaMes(hoje)}</p>
+              <h1 class="greet" data-greet>${saudacaoHTML()}</h1>
             </div>
             <button type="button" class="streak ${aceso ? 'lit' : ''}" data-streak
               aria-label="Sequência de ${seq} ${seq === 1 ? 'dia lido' : 'dias lidos'}">
@@ -121,8 +103,13 @@ export const homeView: View = {
           ${versiculoDoDiaHTML(painel.vdia)}
           ${continuarBibliaHTML(painel.pos, hoje)}
 
-          <section class="card journey" aria-label="Sua jornada">${jornadaHTML(hoje)}</section>
+          <section class="card journey" aria-label="Sua jornada" data-jornada>${jornadaHTML(hoje, mesVisto, animar)}</section>
         </section>`;
+
+      if (!state.nomePerguntado && !nomeJaPedido) {
+        nomeJaPedido = true;
+        setTimeout(() => ativo && abrirNome(true), 600);
+      }
 
       if (acendeu && !reducedMotion()) {
         const f = el.querySelector('.streak .flame');
@@ -183,30 +170,53 @@ export const homeView: View = {
         else trocarPara({ nome: 'biblia' });
         return;
       }
-      const sq = t.closest<HTMLElement>('[data-dia]');
-      if (sq) {
-        const st = statusDoDia(sq.dataset.dia!, state.hoje, state.leituras);
-        mostrarBalao(sq, STATUS_LABEL[st]);
+      const mes = t.closest<HTMLButtonElement>('[data-mes]');
+      if (mes) {
+        if (mes.disabled) return;
+        mesVisto = mudarMes(mesVisto, Number(mes.dataset.mes), state.hoje);
+        const j = el.querySelector<HTMLElement>('[data-jornada]');
+        if (j) j.innerHTML = jornadaHTML(state.hoje, mesVisto, false);
         return;
       }
-      const streak = t.closest<HTMLElement>('[data-streak]');
-      if (streak) {
-        const n = calcularSequencia(state.leituras, state.hoje);
-        mostrarBalao(streak, `Sequência de ${n} ${n === 1 ? 'dia lido' : 'dias lidos'}!`);
+      const dia = t.closest<HTMLElement>('[data-dia]');
+      if (dia) {
+        const d = dia.dataset.dia!;
+        const st = statusDoDia(d, state.hoje, state.leituras);
+        if (st === 'futuro') return mostrarBalao(dia, 'Ainda não chegou');
+        // o devocional de dias passados abre só dentro do mês atual (como no Histórico)
+        if (d.slice(0, 7) !== state.hoje.slice(0, 7)) return mostrarBalao(dia, STATUS_LABEL[st]);
+        const livro = await carregarLivro(state.publico);
+        if (devocionalDoDia(livro, d)) irPara({ nome: 'ler', data: d });
+        else mostrarBalao(dia, 'Sem conteúdo cadastrado');
+        return;
       }
+      if (t.closest('[data-streak]')) abrirSequencia();
     };
 
     const unsub = subscribe(() => {
       if (state.hoje !== hojeRender) void render(true);
       // leituras substituídas (restauração de backup): redesenha sem animar
       else if (state.leituras !== leiturasRender || state.importados !== importadosRender) void render(false);
+      else if (state.nome !== nomeRender) {
+        nomeRender = state.nome;
+        const g = el.querySelector('[data-greet]');
+        if (g) g.innerHTML = saudacaoHTML();
+      }
       else if (state.publico !== publicoRender) void trocarPublico();
     });
 
     void render(true);
 
+    // a saudação acompanha a hora (ex.: app aberto de manhã e retomado à tarde)
+    const onVis = () => {
+      const g = el.querySelector('[data-greet]');
+      if (document.visibilityState === 'visible' && g) g.innerHTML = saudacaoHTML();
+    };
+    document.addEventListener('visibilitychange', onVis);
+
     return () => {
       ativo = false;
+      document.removeEventListener('visibilitychange', onVis);
       unsub();
       el.onclick = null;
     };

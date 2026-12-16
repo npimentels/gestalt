@@ -4,6 +4,7 @@ import { exportarHistorico, importarPacote, restaurarBackup } from './backup-ui'
 import { icons } from './icons';
 import { onlineAtual, quandoVerificou } from '../core/sincronia';
 import { atualizarOnline } from './online-ui';
+import { abrirNome } from './nome';
 import { aplicarTema } from './theme';
 
 const TEMAS: { id: Tema; label: string }[] = [
@@ -27,6 +28,10 @@ export function montarMenu(): HTMLElement {
       <div class="drawer-head">
         <h2>Menu</h2>
         <button type="button" class="icon-btn" data-close aria-label="Fechar menu">${icons.close}</button>
+      </div>
+
+      <div class="drawer-list drawer-perfil">
+        <button type="button" class="drawer-item" data-acao="nome">${icons.user}<span>Seu nome<small class="drawer-sub" data-nome-sub></small></span></button>
       </div>
 
       <p class="drawer-label" id="lbl-tema">Tema</p>
@@ -73,6 +78,9 @@ export function montarMenu(): HTMLElement {
     if (acao === 'exportar') {
       fecharMenu();
       await exportarHistorico();
+    } else if (acao === 'nome') {
+      fecharMenu();
+      abrirNome();
     } else if (acao === 'online') {
       fecharMenu();
       await atualizarOnline(true);
@@ -91,6 +99,7 @@ export function montarMenu(): HTMLElement {
 }
 
 function sincronizar() {
+  raiz.querySelector('[data-nome-sub]')!.textContent = state.nome || 'Toque para escolher como ser chamado';
   const on = onlineAtual();
   const item = raiz.querySelector<HTMLElement>('[data-acao="online"]')!;
   item.hidden = !on;

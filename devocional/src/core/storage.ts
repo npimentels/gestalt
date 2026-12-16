@@ -19,6 +19,8 @@ export const KEYS = {
   bibliaPos: 'biblia_pos',
   importados: 'devocionais_importados',
   online: 'devocionais_online',
+  nome: 'nome',
+  nomePerguntado: 'nome_perguntado',
 } as const;
 
 export class PreferencesStore implements KeyValueStore {

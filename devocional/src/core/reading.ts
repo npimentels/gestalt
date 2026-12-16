@@ -80,3 +80,38 @@ export const STATUS_LABEL: Record<StatusDia, string> = {
   nao_lido: 'Não lido',
   futuro: 'Ainda não disponível',
 };
+
+/** Maior sequência de dias lidos no prazo que já houve (o recorde). */
+export function maiorSequencia(leituras: Leituras): number {
+  const dias = Object.keys(leituras)
+    .filter((d) => lidoNoPrazo(d, leituras))
+    .sort();
+  let melhor = 0;
+  let atual = 0;
+  let anterior = '';
+  for (const d of dias) {
+    atual = anterior && addDays(anterior, 1) === d ? atual + 1 : 1;
+    melhor = Math.max(melhor, atual);
+    anterior = d;
+  }
+  return melhor;
+}
+
+/** Domingo a sábado da semana de `hoje`. */
+export function semanaDe(hoje: ISODate): ISODate[] {
+  const [y, m, d] = hoje.split('-').map(Number);
+  const dow = new Date(y, m - 1, d).getDay();
+  return Array.from({ length: 7 }, (_, i) => addDays(hoje, i - dow));
+}
+
+/** Dias lidos (no prazo ou depois) entre `dias`, e quantos desses dias já chegaram. */
+export function contarLidos(dias: ISODate[], hoje: ISODate, leituras: Leituras): { lidos: number; passados: number } {
+  let lidos = 0;
+  let passados = 0;
+  for (const d of dias) {
+    if (d > hoje) continue;
+    passados++;
+    if (leituras[d]?.lido) lidos++;
+  }
+  return { lidos, passados };
+}
