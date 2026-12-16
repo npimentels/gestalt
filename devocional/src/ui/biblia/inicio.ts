@@ -3,6 +3,7 @@ import {
   carregarTextoLivro,
   CREDITO_BIBLIA,
   formatarRef,
+  listarNotasBiblia,
   LIVROS,
   livroPorId,
   NOME_COR,
@@ -15,7 +16,7 @@ import { trocarPara } from '../router';
 import type { View } from '../view';
 
 function cabecalho(aba: 'livros' | 'grifos'): string {
-  const n = Object.keys(state.grifos).length;
+  const n = Object.keys(state.grifos).length + Object.keys(state.notasBiblia).length;
   const pos = state.bibliaPos;
   const continuar = pos
     ? html`
@@ -117,8 +118,31 @@ export const grifosView: View = {
         .join('');
     };
 
+    const notas = listarNotasBiblia(state.notasBiblia);
+    const comentarios = () =>
+      notas
+        .map((n) => {
+          const versos = Array.from({ length: n.ate - n.de + 1 }, (_, i) => n.de + i);
+          const ref = formatarRef(n.livro, n.cap, versos);
+          return html`
+            <li>
+              <button type="button" class="card hl-item" data-abrir="${n.livro}.${n.cap}.${n.de}" aria-label="Comentário em ${esc(ref)}">
+                <span class="hl-ic" aria-hidden="true">${icons.nota}</span>
+                <span class="hl-body">
+                  <strong>${esc(ref)}</strong>
+                  <span class="hl-text hl-nota">${esc(n.texto)}</span>
+                </span>
+              </button>
+            </li>`;
+        })
+        .join('');
+
     const render = async () => {
-      const itens = grupos.length ? `<ul class="hl-list">${await lista()}</ul>` : '';
+      const blocos = [
+        notas.length ? `<p class="sec-t">Comentários</p><ul class="hl-list">${comentarios()}</ul>` : '',
+        grupos.length ? `${notas.length ? '<p class="sec-t">Grifos</p>' : ''}<ul class="hl-list">${await lista()}</ul>` : '',
+      ];
+      const itens = blocos.join('');
       if (!ativo) return;
       el.innerHTML = html`
         <section class="screen bible enter">
@@ -127,7 +151,7 @@ export const grifosView: View = {
           html`<div class="card empty">
             <div class="empty-icon">${icons.highlight}</div>
             <p class="empty-title">Nenhum versículo grifado ainda</p>
-            <p class="empty-sub">Na leitura da Bíblia, toque em um versículo e escolha uma cor para grifá-lo.</p>
+            <p class="empty-sub">Na leitura da Bíblia, toque em um versículo e escolha uma cor para grifá-lo ou escreva um comentário.</p>
           </div>`}
           ${credito()}
         </section>`;

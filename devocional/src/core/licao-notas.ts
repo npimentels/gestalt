@@ -1,5 +1,5 @@
 /**
- * Grifos e comentários na lição da Escola Sabatina.
+ * Grifos e comentários em texto corrido: lição da Escola Sabatina e devocionais.
  *
  * Um grifo é um trecho do texto do dia, guardado pela posição (em caracteres) no texto corrido do estudo
  * e pelo próprio trecho. Se o texto da lição mudar um pouco (a editora corrige algo), o trecho é procurado
@@ -30,10 +30,11 @@ export interface AnotacoesDia {
   em: number;
 }
 
-/** Chave "trimestre/lição/dia" (a mesma dos estudos) → anotações. */
+/** Chave → anotações. Lição: "trimestre/lição/dia" (a mesma dos estudos). Devocional: "público/MM-DD". */
 export type AnotacoesLicao = Record<string, AnotacoesDia>;
 
-const CHAVE = /^[\w-]{1,40}\/[\w-]{1,40}\/[\w-]{1,40}$/;
+export const CHAVE_LICAO = /^[\w-]{1,40}\/[\w-]{1,40}\/[\w-]{1,40}$/;
+export const CHAVE_DEVOCIONAL = /^[a-z]{1,20}\/\d{2}-\d{2}$/;
 
 const limparNota = (s: unknown): string | undefined => {
   if (typeof s !== 'string') return undefined;
@@ -58,11 +59,11 @@ function marcaValida(m: unknown): MarcaLicao | null {
 }
 
 /** Filtra o que veio do armazenamento ou de um backup (descarta o que estiver estragado). */
-export function anotacoesValidas(x: unknown): AnotacoesLicao {
+export function anotacoesValidas(x: unknown, chave: RegExp = CHAVE_LICAO): AnotacoesLicao {
   const r: AnotacoesLicao = {};
   if (!x || typeof x !== 'object' || Array.isArray(x)) return r;
   for (const [k, v] of Object.entries(x as Record<string, unknown>)) {
-    if (!CHAVE.test(k) || !v || typeof v !== 'object') continue;
+    if (!chave.test(k) || !v || typeof v !== 'object') continue;
     const o = v as Record<string, unknown>;
     const marcas = (Array.isArray(o.marcas) ? o.marcas : [])
       .map(marcaValida)
@@ -206,4 +207,30 @@ export function contarAnotacoes(a: AnotacoesLicao): { grifos: number; notas: num
     notas += d.marcas.filter((m) => m.nota).length + (d.nota ? 1 : 0);
   }
   return { grifos, notas };
+}
+
+/**
+ * A frase que contém `pos`, dentro do bloco [bIni, bFim) (um parágrafo, item de lista…).
+ * A frase termina em . ! ? … (com aspas/parênteses de fechamento) seguido de espaço e de letra maiúscula,
+ * aspas ou travessão; "4." (número de pergunta) não encerra frase.
+ */
+export function fraseEm(texto: string, pos: number, bIni = 0, bFim = texto.length): { ini: number; fim: number } | null {
+  if (pos < bIni || pos >= bFim) return null;
+  const fins: number[] = [];
+  const re = /[.!?…]+["”’)»]*(?=\s+(?:["“‘(«—–-]?\p{Lu}|\d{1,3}\.\s))/gu;
+  const bloco = texto.slice(bIni, bFim);
+  for (let m = re.exec(bloco); m; m = re.exec(bloco)) {
+    // "4. Leia…": número de pergunta no começo da frase não a encerra
+    const antes = /(\d{1,3})$/.exec(bloco.slice(0, m.index));
+    if (antes && m[0] === '.' && /(^|[.!?…]["”’)»]*\s+)$/.test(bloco.slice(0, antes.index))) continue;
+    // abreviações: "Ap. 12", "Dr. Silva", "cf. Joel", "p. 3"
+    if (m[0] === '.' && /(?:^|[\s(])(?:\p{Lu}\p{Ll}{0,2}|cf|ex|p|pp|v|vv|vs|cap|séc)$/u.test(bloco.slice(0, m.index))) continue;
+    fins.push(bIni + m.index + m[0].length);
+  }
+  let ini = bIni;
+  for (const f of fins) {
+    if (f > pos) return ajustarSelecao(texto, ini, f);
+    ini = f;
+  }
+  return ajustarSelecao(texto, ini, bFim);
 }

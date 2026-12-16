@@ -82,7 +82,7 @@ describe('pacote de devocionais', () => {
   });
 
   it('entra no backup e volta na restauração', () => {
-    const b = montarBackup({}, [], {}, new Date(), conteudo);
+    const b = montarBackup({}, [], {}, new Date(), { devocionais: conteudo });
     const r = validarBackup(JSON.stringify(b));
     expect(r.ok && contar(r.backup.devocionais!).total).toBe(3);
     // sem importados, o backup não ganha o campo

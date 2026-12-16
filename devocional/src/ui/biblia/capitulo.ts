@@ -1,4 +1,6 @@
 import {
+  notaDosVersos,
+  notasDoCapitulo,
   carregarTextoLivro,
   chaveVerso,
   CORES_GRIFO,
@@ -11,7 +13,8 @@ import {
   type CorGrifo,
 } from '../../core/biblia';
 import { todayISO } from '../../core/dates';
-import { grifar, removerGrifo, setBibliaPos, state } from '../../core/state';
+import { comentarNaBiblia, grifar, removerGrifo, setBibliaPos, state } from '../../core/state';
+import { abrirEditor } from '../anotar';
 import { copiar, esc, html } from '../dom';
 import { toast } from '../feedback';
 import { icons } from '../icons';
@@ -129,10 +132,14 @@ export function capituloView(id: string, cap: number, verso?: number): View {
               ).join('')}
               <button type="button" class="swatch sw-remover" data-remover aria-label="Remover grifo">${icons.eraser}</button>
             </div>
-            <button type="button" class="btn btn-secondary btn-block" data-copiar>${icons.copy}<span>Copiar</span></button>
+            <div class="lg-acoes">
+              <button type="button" class="btn btn-secondary" data-comentar>${icons.nota}<span data-comentar-rot>Comentar</span></button>
+              <button type="button" class="btn btn-secondary" data-copiar>${icons.copy}<span>Copiar</span></button>
+            </div>
           </div>`;
 
         atualizarControleTamanho(el);
+        pintarNotas();
         window.scrollTo(0, 0);
         const alvo = verso ? el.querySelector<HTMLElement>(`.vs[data-v="${verso}"]`) : null;
         salvarPos(alvo ? verso! : 1);
@@ -171,6 +178,7 @@ export function capituloView(id: string, cap: number, verso?: number): View {
           b.setAttribute('aria-pressed', String(b.dataset.cor === corUnica));
         });
         (s.querySelector('[data-remover]') as HTMLElement).hidden = !cores.some(Boolean);
+        s.querySelector('[data-comentar-rot]')!.textContent = notaDosVersos(state.notasBiblia, id, cap, versos) ? 'Ver comentário' : 'Comentar';
         if (!s.classList.contains('open')) {
           s.classList.add('open');
           s.setAttribute('aria-hidden', 'false');
@@ -200,9 +208,57 @@ export function capituloView(id: string, cap: number, verso?: number): View {
         });
       };
 
+      /** Ícone de comentário depois do último versículo comentado. */
+      const pintarNotas = () => {
+        el.querySelectorAll('.vs-nota').forEach((b) => b.remove());
+        for (const [de, n] of notasDoCapitulo(state.notasBiblia, id, cap)) {
+          const vs = el.querySelector<HTMLElement>(`.vs[data-v="${Math.min(n.ate, 999)}"]`) ?? el.querySelector<HTMLElement>(`.vs[data-v="${de}"]`);
+          vs?.insertAdjacentHTML(
+            'beforeend',
+            `<button type="button" class="lg-nota vs-nota" data-nota-v="${de}" aria-label="Ver comentário">${icons.nota}</button>`,
+          );
+        }
+      };
+
+      const comentar = (versos: number[]) => {
+        const existente = notaDosVersos(state.notasBiblia, id, cap, versos);
+        let faixa = [...versos];
+        if (existente) {
+          const de = Number(existente.chave.split('.')[2]);
+          for (let v = de; v <= existente.nota.ate; v++) faixa.push(v);
+        }
+        faixa = [...new Set(faixa)].sort((a, b) => a - b);
+        void carregarTextoLivro(id).then((texto) => {
+          if (!ativo) return;
+          const corpo = faixa.map((v) => texto?.caps[cap - 1]?.[v - 1] ?? '').join(' ');
+          abrirEditor({
+            titulo: 'Comentário',
+            ref: formatarRef(id, cap, faixa),
+            trecho: corpo,
+            cor: state.grifos[chaveVerso(id, cap, faixa[0])]?.cor,
+            valor: existente?.nota.texto ?? '',
+            placeholder: 'O que este versículo diz para você?',
+            podeApagar: !!existente,
+            async salvar(v) {
+              await comentarNaBiblia(id, cap, faixa, v);
+              if (!ativo) return;
+              pintarNotas();
+              toast(v.trim() ? 'Comentário salvo.' : 'Comentário apagado.');
+            },
+          });
+        });
+      };
+
       el.onclick = async (e) => {
         const t = e.target as HTMLElement;
         if (await tratarCliqueTamanho(t, el)) return;
+        const notaV = t.closest<HTMLElement>('[data-nota-v]')?.dataset.notaV;
+        if (notaV) return comentar([Number(notaV)]);
+        if (t.closest('[data-comentar]')) {
+          const versos = [...selecionados].sort((a, b) => a - b);
+          fecharSelecao();
+          return comentar(versos);
+        }
         if (t.closest('[data-back]') && veioDoInicio()) return voltar(rotaRetorno()!);
         if (t.closest('[data-back]') || t.closest('[data-capitulos]')) {
           return trocarPara({ nome: 'livro', livro: id });

@@ -1,4 +1,4 @@
-import { anotacoesValidas, type AnotacoesDia, type AnotacoesLicao } from './licao-notas';
+import { anotacoesValidas, CHAVE_DEVOCIONAL, type AnotacoesDia, type AnotacoesLicao } from './licao-notas';
 import { todayISO, type ISODate } from './dates';
 import { getStore, KEYS } from './storage';
 import { limparNome } from './saudacao';
@@ -11,6 +11,9 @@ import {
   type CorGrifo,
   type Grifos,
   type PosBiblia,
+  comentarVersos,
+  limparNotasBiblia,
+  type NotasBiblia,
 } from './biblia';
 import { definirImportados } from './content';
 import { conteudoValido, mesclarConteudo, type Conteudo } from './pacote';
@@ -50,6 +53,10 @@ export interface AppState {
   estudos: Estudos;
   /** Grifos e comentários na lição, por dia ("trimestre/lição/dia") */
   anotacoes: AnotacoesLicao;
+  /** Grifos e comentários nos devocionais ("público/MM-DD") */
+  anotacoesDev: AnotacoesLicao;
+  /** Comentários em versículos da Bíblia */
+  notasBiblia: NotasBiblia;
 }
 
 export const state: AppState = {
@@ -67,6 +74,8 @@ export const state: AppState = {
   edicao: 'adultos',
   estudos: {},
   anotacoes: {},
+  anotacoesDev: {},
+  notasBiblia: {},
 };
 
 // Conjuntos de datas derivados dos estudos (recalculados só quando os estudos mudam).
@@ -107,6 +116,8 @@ export async function carregarEstado(): Promise<void> {
     s.get<Edicao>(KEYS.licaoEdicao),
   ]);
   state.anotacoes = anotacoesValidas(await s.get<AnotacoesLicao>(KEYS.licaoAnotacoes));
+  state.anotacoesDev = anotacoesValidas(await s.get<AnotacoesLicao>(KEYS.devAnotacoes), CHAVE_DEVOCIONAL);
+  state.notasBiblia = limparNotasBiblia(await s.get<NotasBiblia>(KEYS.bibliaNotas));
   state.nome = limparNome(nome);
   state.nomePerguntado = perguntado === true || !!state.nome;
   state.importados = conteudoValido(importados);
@@ -157,13 +168,21 @@ export async function registrarEstudo(chave: string, data: ISODate): Promise<boo
   return true;
 }
 
-/** Guarda as anotações de um dia da lição (undefined = apaga). */
-export async function salvarAnotacoes(chave: string, dia: AnotacoesDia | undefined) {
-  const novo = { ...state.anotacoes };
+/** Guarda as anotações de um dia da lição ou de um devocional (undefined = apaga). */
+export async function salvarAnotacoes(onde: 'licao' | 'devocional', chave: string, dia: AnotacoesDia | undefined) {
+  const campo = onde === 'licao' ? 'anotacoes' : 'anotacoesDev';
+  const novo = { ...state[campo] };
   if (dia) novo[chave] = dia;
   else delete novo[chave];
-  state.anotacoes = novo;
-  await getStore().set(KEYS.licaoAnotacoes, novo);
+  state[campo] = novo;
+  await getStore().set(onde === 'licao' ? KEYS.licaoAnotacoes : KEYS.devAnotacoes, novo);
+  emit();
+}
+
+/** Comenta (ou apaga, com texto vazio) os versículos escolhidos. */
+export async function comentarNaBiblia(livro: string, cap: number, versos: number[], texto: string) {
+  state.notasBiblia = comentarVersos(state.notasBiblia, livro, cap, versos, texto);
+  await getStore().set(KEYS.bibliaNotas, state.notasBiblia);
   emit();
 }
 
@@ -222,28 +241,32 @@ export async function alternarFavorito(data: ISODate): Promise<boolean> {
   return on;
 }
 
-/**
- * Substitui leituras e favoritos (restauração de backup).
- * Grifos só são substituídos se vierem no backup (backups antigos não têm).
- */
-export async function substituirDados(
-  leituras: Leituras,
-  favoritos: ISODate[],
-  grifos?: Grifos,
-  estudos?: Estudos,
-  anotacoes?: AnotacoesLicao,
-) {
+/** O que mais pode vir num backup; cada item só é substituído se vier no arquivo (backups antigos não têm). */
+export interface DadosExtras {
+  grifos?: Grifos;
+  estudos?: Estudos;
+  anotacoes?: AnotacoesLicao;
+  anotacoesDev?: AnotacoesLicao;
+  notasBiblia?: NotasBiblia;
+}
+
+/** Substitui leituras e favoritos (restauração de backup) e o que vier em `extras`. */
+export async function substituirDados(leituras: Leituras, favoritos: ISODate[], extras: DadosExtras = {}) {
   const s = getStore();
   await s.set(KEYS.leituras, leituras);
   await s.set(KEYS.favoritos, favoritos);
-  if (grifos) await s.set(KEYS.grifos, grifos);
-  if (estudos) await s.set(KEYS.licaoEstudos, estudos);
-  if (anotacoes) await s.set(KEYS.licaoAnotacoes, anotacoes);
+  if (extras.grifos) await s.set(KEYS.grifos, extras.grifos);
+  if (extras.estudos) await s.set(KEYS.licaoEstudos, extras.estudos);
+  if (extras.anotacoes) await s.set(KEYS.licaoAnotacoes, extras.anotacoes);
+  if (extras.anotacoesDev) await s.set(KEYS.devAnotacoes, extras.anotacoesDev);
+  if (extras.notasBiblia) await s.set(KEYS.bibliaNotas, extras.notasBiblia);
   state.leituras = leituras;
   state.favoritos = favoritos;
-  if (grifos) state.grifos = grifos;
-  if (estudos) state.estudos = estudos;
-  if (anotacoes) state.anotacoes = anotacoes;
+  if (extras.grifos) state.grifos = extras.grifos;
+  if (extras.estudos) state.estudos = extras.estudos;
+  if (extras.anotacoes) state.anotacoes = extras.anotacoes;
+  if (extras.anotacoesDev) state.anotacoesDev = extras.anotacoesDev;
+  if (extras.notasBiblia) state.notasBiblia = extras.notasBiblia;
   emit();
 }
 

@@ -106,7 +106,8 @@ android/           projeto nativo gerado pelo Capacitor
 
 Ficam no `@capacitor/preferences`, nas chaves `leituras`, `favoritos`, `audience`, `tema`, `tamanho_texto`,
 `grifos`, `biblia_pos` (`{ livro, cap, verso, em }`), `devocionais_importados`, `licao_edicao` (`adultos`/`jovens`)
-`licao_estudos` (`{ "trimestre/lição/dia": { data, em } }`) e `licao_anotacoes` (grifos e comentários na lição, por dia)
+`licao_estudos` (`{ "trimestre/lição/dia": { data, em } }`) `licao_anotacoes` (grifos e comentários na lição, por dia), `devocional_anotacoes` (idem nos devocionais,
+por `público/MM-DD`) e `biblia_notas` (comentários em versículos)
 (a interface está em `src/core/storage.ts`). A sequência nunca é salva: é calculada ao abrir o app.
 No menu, *Exportar histórico* gera `devocional-backup-AAAA-MM-DD.json`; *Restaurar backup* valida o arquivo
 e pede confirmação antes de substituir os dados.
@@ -121,9 +122,11 @@ Trimestres antigos são baixados quando abertos. As referências bíblicas da li
 Marcar o estudo do dia conta para a sequência (o foguinho), do mesmo jeito que o devocional: um dos dois acende o dia,
 os dois juntos fazem um "dia completo". Os estudos entram no backup.
 
-No estudo do dia dá para grifar trechos (pressionar e arrastar), comentar cada grifo e escrever uma anotação livre
-("Minhas anotações", no fim do texto). O grifo guarda a posição e o próprio trecho, então sobrevive a pequenas
-correções no texto da lição. Grifos e anotações também entram no backup.
+No estudo do dia e no devocional dá para grifar tocando numa frase (como um versículo na Bíblia; vários toques
+somam frases) ou pressionando e arrastando um trecho livre, comentar cada grifo e escrever uma anotação livre
+("Minhas anotações", no fim do texto). Na Bíblia, o painel do versículo também tem "Comentar"; os comentários
+aparecem como um balãozinho depois do versículo e em "Meus grifos". O grifo guarda a posição e o próprio trecho, então sobrevive a pequenas
+correções no texto. Grifos, anotações e comentários também entram no backup.
 
 Na Bíblia e na lição, os botões nas laterais da tela passam para o capítulo/dia anterior ou seguinte
 (na lição, atravessando para a lição vizinha do trimestre).

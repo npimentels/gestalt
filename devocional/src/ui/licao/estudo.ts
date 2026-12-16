@@ -2,7 +2,7 @@
 import { chaveEstudo, ehAuxiliar, type DiaResumo } from '../../core/licao';
 import { fonteLicao } from '../../core/licao-fonte';
 import { lidoNoPrazo } from '../../core/reading';
-import { registrarEstudo, state } from '../../core/state';
+import { registrarEstudo, salvarAnotacoes, state } from '../../core/state';
 import { esc, replayClass } from '../dom';
 import { toast } from '../feedback';
 import { icons } from '../icons';
@@ -12,7 +12,7 @@ import { atualizarControleTamanho, controleTamanhoHTML, tratarCliqueTamanho } fr
 import type { View } from '../view';
 import { avisoErroHTML, diaMesLongo, esqueletoHTML, nomeDoDia, rotuloDia } from './comum';
 import { htmlDaLicao } from './html';
-import { ligarAnotacoes, type Anotador } from './anotar';
+import { ligarAnotacoes, type Anotador } from '../anotar';
 import { abrirVersos } from './versos';
 
 const DIA_LONGO: Record<string, string> = {
@@ -148,8 +148,8 @@ export function estudoView(q: string, l: string, d: string): View {
             raiz: el,
             leitura: corpo.querySelector<HTMLElement>('.reading.licao')!,
             secao: secaoAnot,
-            chave,
-            referencia: `Lição ${Number(l) || l} · ${dia.titulo || resumo?.titulo || ''}`,
+            fonte: { ler: () => state.anotacoes[chave], salvar: (x) => salvarAnotacoes('licao', chave, x) },
+            referencia: `Lição ${Number(l) || l} · ${dia.titulo || resumo?.titulo || ''} (Escola Sabatina)`,
           });
           mostrarVizinhos(vizinhosLocais());
           vizinhosDoTrimestre()
@@ -189,10 +189,10 @@ export function estudoView(q: string, l: string, d: string): View {
           sugerirDirecao(dir < 0 ? 'voltar' : 'avancar');
           return trocarPara({ nome: 'estudo', q, l: nl, d: nd });
         }
-        if (t.closest('.lg-nota')) return void (await anotador?.tratarClique(t));
+        if (t.closest('.lg-nota')) return void (await anotador?.tratarClique(ev));
         const ref = t.closest<HTMLElement>('[data-ref]')?.dataset.ref;
         if (ref) return void abrirVersos(ref, refs[ref], rota);
-        if (anotador && (await anotador.tratarClique(t))) return;
+        if (anotador && (await anotador.tratarClique(ev))) return;
         if (t.closest('[data-marcar]')) {
           const atual = dias.find((x) => x.id === d);
           if (!atual?.data) return;

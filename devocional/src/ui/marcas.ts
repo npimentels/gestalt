@@ -2,8 +2,8 @@
  * Grifos no texto da lição (lado do DOM): posição da seleção no texto corrido e pintura dos trechos.
  * O texto corrido é a soma dos nós de texto do estudo, pulando o que o app acrescenta ([data-fora]).
  */
-import type { MarcaLicao } from '../../core/licao-notas';
-import { icons } from '../icons';
+import type { MarcaLicao } from '../core/licao-notas';
+import { icons } from './icons';
 
 function nosDeTexto(raiz: HTMLElement): Text[] {
   const r: Text[] = [];
@@ -55,7 +55,7 @@ function despintar(raiz: HTMLElement) {
 }
 
 /** Pinta os grifos (já localizados e sem sobreposição) e o ícone de comentário no fim de cada um. */
-export function pintarMarcas(raiz: HTMLElement, marcas: MarcaLicao[], destacar?: string) {
+export function pintarMarcas(raiz: HTMLElement, marcas: MarcaLicao[], destacar: string[] = []) {
   despintar(raiz);
   if (!marcas.length) return;
   const nos = nosDeTexto(raiz);
@@ -78,7 +78,7 @@ export function pintarMarcas(raiz: HTMLElement, marcas: MarcaLicao[], destacar?:
       if (b - ini[i] < alvo.data.length) alvo.splitText(b - ini[i]);
       if (a - ini[i] > 0) alvo = alvo.splitText(a - ini[i]);
       const mark = document.createElement('mark');
-      mark.className = `lg hl-${m.cor}${m.id === destacar ? ' lg-novo' : ''}`;
+      mark.className = `lg hl-${m.cor}${destacar.includes(m.id) ? ' lg-novo' : ''}`;
       mark.dataset.g = m.id;
       alvo.replaceWith(mark);
       mark.appendChild(alvo);
@@ -95,4 +95,71 @@ export function pintarMarcas(raiz: HTMLElement, marcas: MarcaLicao[], destacar?:
       ultima.after(b);
     }
   }
+}
+
+const BLOCOS = 'p, li, h2, h3, h4, blockquote, .pergunta > div';
+
+/** Onde caiu um toque: posição no texto corrido e os limites do bloco (parágrafo, item…) tocado. */
+export function pontoDoToque(raiz: HTMLElement, x: number, y: number): { pos: number; bIni: number; bFim: number } | null {
+  const d = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+  };
+  let no: Node | null = null;
+  let off = 0;
+  const cp = d.caretPositionFromPoint?.(x, y);
+  if (cp) {
+    no = cp.offsetNode;
+    off = cp.offset;
+  } else {
+    const r = document.caretRangeFromPoint?.(x, y);
+    if (r) {
+      no = r.startContainer;
+      off = r.startOffset;
+    }
+  }
+  if (!no || no.nodeType !== Node.TEXT_NODE || !raiz.contains(no)) return null;
+  if (no.parentElement?.closest('[data-fora]')) return null;
+  const bloco = no.parentElement?.closest<HTMLElement>(BLOCOS);
+  if (!bloco || !raiz.contains(bloco)) return null;
+  const nos = nosDeTexto(raiz);
+  const pos = posicao(raiz, nos, no, off);
+  const bIni = posicao(raiz, nos, bloco, 0);
+  const bFim = posicao(raiz, nos, bloco, bloco.childNodes.length);
+  if (pos < 0 || bFim <= bIni) return null;
+  return { pos: Math.min(Math.max(pos, bIni), bFim - 1), bIni, bFim };
+}
+
+/** Range do DOM para [ini, fim) do texto corrido. */
+export function rangeDe(raiz: HTMLElement, ini: number, fim: number): Range | null {
+  let soma = 0;
+  const r = document.createRange();
+  let comecou = false;
+  for (const t of nosDeTexto(raiz)) {
+    const a = soma;
+    const b = soma + t.data.length;
+    if (!comecou && ini < b) {
+      r.setStart(t, ini - a);
+      comecou = true;
+    }
+    if (comecou && fim <= b) {
+      r.setEnd(t, fim - a);
+      return r;
+    }
+    soma = b;
+  }
+  return null;
+}
+
+type HighlightRegistry = { set(nome: string, h: unknown): void; delete(nome: string): void };
+const destaques = (): HighlightRegistry | null =>
+  (globalThis as unknown as { CSS?: { highlights?: HighlightRegistry } }).CSS?.highlights ?? null;
+
+/** Mostra as frases tocadas (sem mexer no DOM), com a API de destaques do CSS quando existe. */
+export function mostrarSelecao(raiz: HTMLElement, faixas: { ini: number; fim: number }[]) {
+  const reg = destaques();
+  const H = (globalThis as unknown as { Highlight?: new (...r: Range[]) => unknown }).Highlight;
+  if (!reg || !H) return;
+  const ranges = faixas.map((f) => rangeDe(raiz, f.ini, f.fim)).filter((r): r is Range => !!r);
+  if (ranges.length) reg.set('lg-sel', new H(...ranges));
+  else reg.delete('lg-sel');
 }

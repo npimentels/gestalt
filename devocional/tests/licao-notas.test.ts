@@ -5,6 +5,7 @@ import {
   anotarDia,
   comentarMarca,
   contarAnotacoes,
+  fraseEm,
   grifarTrecho,
   localizarMarcas,
   mudarCorMarca,
@@ -94,11 +95,33 @@ describe('validação e backup', () => {
     const [a, b] = pos('igreja');
     const d = comentarMarca(grifarTrecho(undefined, TEXTO, a, b, 'azul', 1, 'x')!, 'x', 'nota', 2)!;
     const anot = { '2026-04/12/05': d };
-    const bk = montarBackup({}, [], {}, new Date(), {}, {}, anot);
+    const bk = montarBackup({}, [], {}, new Date(), { anotacoes: anot });
     const r = validarBackup(JSON.stringify(bk));
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.backup.anotacoes).toEqual(anot);
     expect(contarAnotacoes(anot)).toEqual({ grifos: 1, notas: 1 });
     expect(montarBackup({}, [], {}, new Date()).anotacoes).toBeUndefined();
+  });
+});
+
+describe('fraseEm', () => {
+  const T = 'Deus fala. Ele chama! Leia Apocalipse 12. 4. Leia Joel 2. Veja Ap. 12 e ore. O que é o “testemunho”? Fim';
+  const frase = (p: number) => {
+    const r = fraseEm(T, p)!;
+    return T.slice(r.ini, r.fim);
+  };
+  it('acha a frase tocada', () => {
+    expect(frase(2)).toBe('Deus fala.');
+    expect(frase(T.indexOf('chama'))).toBe('Ele chama!');
+    expect(frase(T.indexOf('Apocalipse'))).toBe('Leia Apocalipse 12.');
+    expect(frase(T.indexOf('Ap. 12 e'))).toBe('Veja Ap. 12 e ore.');
+    expect(frase(T.indexOf('Joel'))).toBe('4. Leia Joel 2.');
+    expect(frase(T.indexOf('testemunho'))).toBe('O que é o “testemunho”?');
+    expect(frase(T.length - 1)).toBe('Fim');
+  });
+  it('respeita o bloco', () => {
+    const r = fraseEm(T, 3, 0, 4)!;
+    expect(T.slice(r.ini, r.fim)).toBe('Deus');
+    expect(fraseEm(T, 10, 0, 4)).toBeNull();
   });
 });

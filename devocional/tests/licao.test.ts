@@ -181,7 +181,7 @@ describe('foguinho com devocional e lição', () => {
 describe('backup com estudos', () => {
   it('exporta e restaura os dias estudados', () => {
     const estudos = { '2026-04/12/05': { data: '2026-12-16', em: '2026-12-16' } };
-    const b = montarBackup({}, [], {}, new Date('2026-12-16T10:00:00Z'), {}, estudos);
+    const b = montarBackup({}, [], {}, new Date('2026-12-16T10:00:00Z'), { estudos });
     const r = validarBackup(JSON.stringify(b));
     expect(r.ok && r.backup.estudos).toEqual(estudos);
     const sem = validarBackup(JSON.stringify(montarBackup({}, [])));

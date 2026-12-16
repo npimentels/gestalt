@@ -7,7 +7,8 @@ import {
   type ISODate,
 } from '../core/dates';
 import { carregarLivro, citar, devocionalDoDia, paragrafos } from '../core/content';
-import { alternarFavorito, atualizarHoje, isFavorito, registrarLeitura, state } from '../core/state';
+import { alternarFavorito, atualizarHoje, isFavorito, registrarLeitura, salvarAnotacoes, state } from '../core/state';
+import { ligarAnotacoes, type Anotador } from './anotar';
 import { capitalize, esc, html, replayClass } from './dom';
 import { icons } from './icons';
 import { trocarPara, voltar } from './router';
@@ -21,6 +22,7 @@ export function readerView(data: ISODate): View {
     mount(el) {
       let ativo = true;
       let intervalo: ReturnType<typeof setInterval> | undefined;
+      let anotador: Anotador | null = null;
 
       const voltarDaqui = () =>
         voltar(data === state.hoje ? { nome: 'home' } : { nome: 'historico' });
@@ -87,10 +89,26 @@ export function readerView(data: ISODate): View {
                 : ''}
             </div>
             <article class="reader-body">${corpo}</article>
+            ${dev ? '<section class="anot-sec" data-anot></section>' : ''}
             <footer class="reader-foot">${rodape}</footer>
           </section>`;
         window.scrollTo(0, 0);
         atualizarControleTamanho(el);
+
+        anotador?.desligar();
+        anotador = null;
+        const leitura = el.querySelector<HTMLElement>('.reading');
+        if (dev && leitura) {
+          // as anotações valem para o texto do devocional (mesmo dia do ano e mesmo público)
+          const chave = `${state.publico}/${data.slice(5)}`;
+          anotador = ligarAnotacoes({
+            raiz: el,
+            leitura,
+            secao: el.querySelector<HTMLElement>('[data-anot]')!,
+            fonte: { ler: () => state.anotacoesDev[chave], salvar: (x) => salvarAnotacoes('devocional', chave, x) },
+            referencia: `${dev.titulo} (Devocional, ${formatDataLonga(data)})`,
+          });
+        }
 
         if (ehHoje) iniciarContagem();
       };
@@ -131,6 +149,7 @@ export function readerView(data: ISODate): View {
         if (await tratarCliqueTamanho(t, el)) return;
         if (t.closest('[data-back-hist]')) return voltar({ nome: 'historico' });
         if (t.closest('[data-next]:not([disabled])')) return trocarPara({ nome: 'home' });
+        if (anotador && (await anotador.tratarClique(e))) return;
         const fav = t.closest<HTMLElement>('[data-fav]');
         if (fav) {
           const on = await alternarFavorito(data);
@@ -148,6 +167,7 @@ export function readerView(data: ISODate): View {
         clearInterval(intervalo);
         document.removeEventListener('visibilitychange', onVisivel);
         el.onclick = null;
+        anotador?.desligar();
       };
     },
   };

@@ -24,6 +24,8 @@ export const KEYS = {
   licaoEstudos: 'licao_estudos',
   licaoEdicao: 'licao_edicao',
   licaoAnotacoes: 'licao_anotacoes',
+  devAnotacoes: 'devocional_anotacoes',
+  bibliaNotas: 'biblia_notas',
 } as const;
 
 export class PreferencesStore implements KeyValueStore {

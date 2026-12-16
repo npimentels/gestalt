@@ -12,7 +12,13 @@ import { importarDevocionais, state, substituirDados } from '../core/state';
 import { confirmar, toast } from './feedback';
 
 export async function exportarHistorico() {
-  const backup = montarBackup(state.leituras, state.favoritos, state.grifos, new Date(), state.importados, state.estudos, state.anotacoes);
+  const backup = montarBackup(state.leituras, state.favoritos, state.grifos, new Date(), {
+    devocionais: state.importados,
+    estudos: state.estudos,
+    anotacoes: state.anotacoes,
+    anotacoesDevocional: state.anotacoesDev,
+    notasBiblia: state.notasBiblia,
+  });
   const nome = nomeArquivoBackup(todayISO());
   const json = JSON.stringify(backup, null, 2);
   try {
@@ -131,17 +137,25 @@ export function restaurarBackup() {
           : `O arquivo tem ${nLeituras} leitura(s) e ${nFav} favorito(s). Isso vai substituir seu histórico e favoritos atuais (seus grifos da Bíblia são mantidos).`) +
         (nDev ? ` Os ${nDev} devocional(is) importado(s) do arquivo serão somados aos seus.` : '') +
         (r.backup.estudos ? ` Os ${Object.keys(r.backup.estudos).length} dia(s) de lição estudados também serão restaurados.` : '') +
-        (r.backup.anotacoes
+        (r.backup.anotacoes || r.backup.anotacoesDevocional || r.backup.notasBiblia
           ? (() => {
-              const n = contarAnotacoes(r.backup.anotacoes);
-              return ` Seus grifos e comentários da lição serão trocados pelos do arquivo (${n.grifos} grifo(s), ${n.notas} comentário(s)).`;
+              const l = contarAnotacoes(r.backup.anotacoes ?? {});
+              const d = contarAnotacoes(r.backup.anotacoesDevocional ?? {});
+              const nb = Object.keys(r.backup.notasBiblia ?? {}).length;
+              return ` Grifos e comentários da lição e dos devocionais e comentários da Bíblia que vierem no arquivo substituem os atuais (${l.grifos + d.grifos} grifo(s), ${l.notas + d.notas + nb} comentário(s)).`;
             })()
           : ''),
       ok: 'Substituir',
     });
     if (!ok) return;
     try {
-      await substituirDados(r.backup.leituras, r.backup.favoritos, r.backup.grifos, r.backup.estudos, r.backup.anotacoes);
+      await substituirDados(r.backup.leituras, r.backup.favoritos, {
+        grifos: r.backup.grifos,
+        estudos: r.backup.estudos,
+        anotacoes: r.backup.anotacoes,
+        anotacoesDev: r.backup.anotacoesDevocional,
+        notasBiblia: r.backup.notasBiblia,
+      });
       if (r.backup.devocionais) await importarDevocionais(r.backup.devocionais);
       toast(nDev ? `Backup restaurado, com ${nDev} devocional(is) importado(s).` : 'Backup restaurado com sucesso.');
     } catch {

@@ -204,6 +204,96 @@ export function agruparGrifos(grifos: Grifos): GrupoGrifo[] {
   return grupos.sort((a, b) => b.em - a.em);
 }
 
+// ---------- comentários em versículos ----------
+export const NOTA_VERSO_MAX = 4000;
+
+/** Comentário sobre os versículos v (da chave) até `ate`, no mesmo capítulo. */
+export interface NotaVerso {
+  texto: string;
+  ate: number;
+  em: number;
+}
+/** chave do primeiro versículo ("JHN.3.16") → comentário */
+export type NotasBiblia = Record<string, NotaVerso>;
+
+export function notaVersoValida(chave: string, n: unknown): n is NotaVerso {
+  const c = lerChave(chave);
+  if (!c || !n || typeof n !== 'object') return false;
+  const o = n as Record<string, unknown>;
+  return (
+    typeof o.texto === 'string' && !!o.texto.trim() && o.texto.length <= NOTA_VERSO_MAX &&
+    Number.isInteger(o.ate) && (o.ate as number) >= c.v && (o.ate as number) <= c.v + 200 &&
+    typeof o.em === 'number' && Number.isFinite(o.em)
+  );
+}
+
+export function limparNotasBiblia(raw: unknown): NotasBiblia {
+  const r: NotasBiblia = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return r;
+  for (const [k, n] of Object.entries(raw as Record<string, unknown>)) if (notaVersoValida(k, n)) r[k] = n;
+  return r;
+}
+
+/** Comentários do capítulo, ordenados: [versículo inicial, comentário]. */
+export function notasDoCapitulo(notas: NotasBiblia, livro: string, cap: number): [number, NotaVerso][] {
+  const r: [number, NotaVerso][] = [];
+  for (const [k, n] of Object.entries(notas)) {
+    const c = lerChave(k);
+    if (c && c.livro === livro && c.cap === cap) r.push([c.v, n]);
+  }
+  return r.sort((a, b) => a[0] - b[0]);
+}
+
+/** O comentário que toca algum dos versículos escolhidos (o primeiro, se houver mais de um). */
+export function notaDosVersos(notas: NotasBiblia, livro: string, cap: number, versos: number[]): { chave: string; nota: NotaVerso } | null {
+  if (!versos.length) return null;
+  const a = Math.min(...versos);
+  const b = Math.max(...versos);
+  for (const [v, n] of notasDoCapitulo(notas, livro, cap)) {
+    if (v <= b && n.ate >= a) return { chave: chaveVerso(livro, cap, v), nota: n };
+  }
+  return null;
+}
+
+/**
+ * Comenta os versículos escolhidos. Se já existir comentário sobre eles, ele é trocado
+ * (e passa a valer para a faixa toda). Texto vazio apaga.
+ */
+export function comentarVersos(notas: NotasBiblia, livro: string, cap: number, versos: number[], texto: string, agora = Date.now()): NotasBiblia {
+  if (!versos.length) return notas;
+  const novo = { ...notas };
+  let a = Math.min(...versos);
+  let b = Math.max(...versos);
+  const existente = notaDosVersos(notas, livro, cap, versos);
+  if (existente) {
+    delete novo[existente.chave];
+    a = Math.min(a, lerChave(existente.chave)!.v);
+    b = Math.max(b, existente.nota.ate);
+  }
+  const t = texto.replace(/\r\n?/g, '\n').trim().slice(0, NOTA_VERSO_MAX);
+  if (t) novo[chaveVerso(livro, cap, a)] = { texto: t, ate: b, em: agora };
+  return novo;
+}
+
+export interface NotaListada {
+  livro: string;
+  cap: number;
+  de: number;
+  ate: number;
+  texto: string;
+  em: number;
+}
+
+/** Todos os comentários, mais recentes primeiro (para "Meus grifos"). */
+export function listarNotasBiblia(notas: NotasBiblia): NotaListada[] {
+  return Object.entries(notas)
+    .map(([k, n]) => {
+      const c = lerChave(k)!;
+      return { livro: c.livro, cap: c.cap, de: c.v, ate: n.ate, texto: n.texto, em: n.em };
+    })
+    .sort((x, y) => y.em - x.em);
+}
+
 /** Texto para copiar: versos com números + referência. */
 export function textoParaCopiar(livro: string, cap: number, versos: number[], texto: TextoLivro): string {
   const ord = [...new Set(versos)].sort((a, b) => a - b);

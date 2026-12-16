@@ -1,8 +1,8 @@
-import { grifoValido, type Grifos } from './biblia';
+import { grifoValido, limparNotasBiblia, type Grifos, type NotasBiblia } from './biblia';
 import { isValidISO, type ISODate } from './dates';
 import { contar, conteudoValido, type Conteudo } from './pacote';
 import { estudosValidos, type Estudos } from './licao';
-import { anotacoesValidas, type AnotacoesLicao } from './licao-notas';
+import { anotacoesValidas, CHAVE_DEVOCIONAL, type AnotacoesLicao } from './licao-notas';
 import { PUBLICOS, type Leituras, type Publico } from './reading';
 
 export const BACKUP_VERSAO = 1;
@@ -20,6 +20,18 @@ export interface Backup {
   estudos?: Estudos;
   /** Grifos e comentários na lição (opcional). */
   anotacoes?: AnotacoesLicao;
+  /** Grifos e comentários nos devocionais (opcional). */
+  anotacoesDevocional?: AnotacoesLicao;
+  /** Comentários em versículos da Bíblia (opcional). */
+  notasBiblia?: NotasBiblia;
+}
+
+export interface ExtrasBackup {
+  devocionais?: Conteudo;
+  estudos?: Estudos;
+  anotacoes?: AnotacoesLicao;
+  anotacoesDevocional?: AnotacoesLicao;
+  notasBiblia?: NotasBiblia;
 }
 
 export function montarBackup(
@@ -27,19 +39,20 @@ export function montarBackup(
   favoritos: ISODate[],
   grifos: Grifos = {},
   agora = new Date(),
-  devocionais: Conteudo = {},
-  estudos: Estudos = {},
-  anotacoes: AnotacoesLicao = {},
+  extras: ExtrasBackup = {},
 ): Backup {
+  const cheio = (o: object | undefined) => !!o && Object.keys(o).length > 0;
   return {
     versao: BACKUP_VERSAO,
     exportado_em: agora.toISOString(),
     leituras,
     favoritos: [...favoritos].sort(),
     grifos,
-    ...(contar(devocionais).total ? { devocionais } : {}),
-    ...(Object.keys(estudos).length ? { estudos } : {}),
-    ...(Object.keys(anotacoes).length ? { anotacoes } : {}),
+    ...(extras.devocionais && contar(extras.devocionais).total ? { devocionais: extras.devocionais } : {}),
+    ...(cheio(extras.estudos) ? { estudos: extras.estudos } : {}),
+    ...(cheio(extras.anotacoes) ? { anotacoes: extras.anotacoes } : {}),
+    ...(cheio(extras.anotacoesDevocional) ? { anotacoesDevocional: extras.anotacoesDevocional } : {}),
+    ...(cheio(extras.notasBiblia) ? { notasBiblia: extras.notasBiblia } : {}),
   };
 }
 
@@ -125,6 +138,17 @@ export function validarBackup(texto: string): ResultadoValidacao {
     }
     anotacoes = anotacoesValidas(o.anotacoes);
   }
+  const objeto = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x);
+  let anotacoesDevocional: AnotacoesLicao | undefined;
+  if (o.anotacoesDevocional !== undefined) {
+    if (!objeto(o.anotacoesDevocional)) return { ok: false, erro: 'Anotações dos devocionais inválidas.' };
+    anotacoesDevocional = anotacoesValidas(o.anotacoesDevocional, CHAVE_DEVOCIONAL);
+  }
+  let notasBiblia: NotasBiblia | undefined;
+  if (o.notasBiblia !== undefined) {
+    if (!objeto(o.notasBiblia)) return { ok: false, erro: 'Comentários da Bíblia inválidos.' };
+    notasBiblia = limparNotasBiblia(o.notasBiblia);
+  }
   return {
     ok: true,
     backup: {
@@ -136,6 +160,8 @@ export function validarBackup(texto: string): ResultadoValidacao {
       ...(devocionais ? { devocionais } : {}),
       ...(estudos ? { estudos } : {}),
       ...(anotacoes ? { anotacoes } : {}),
+      ...(anotacoesDevocional ? { anotacoesDevocional } : {}),
+      ...(notasBiblia ? { notasBiblia } : {}),
     },
   };
 }
