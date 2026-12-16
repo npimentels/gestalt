@@ -15,9 +15,11 @@ import {
   limparNotasBiblia,
   type NotasBiblia,
 } from './biblia';
-import { definirImportados } from './content';
+import { definirCpb, definirImportados } from './content';
+import { metaCpbValida, type MetaCpb, type MetaPublicoCpb, type PublicoCpb } from './cpb';
 import { podarAnotacoesDev, podarConteudo } from './janela';
 import { conteudoValido, mesclarConteudo, type Conteudo } from './pacote';
+import type { Livro } from './formato';
 import { marcarLido, PUBLICOS_ATIVOS, type Leituras, type Publico } from './reading';
 import {
   diasEstudados,
@@ -58,6 +60,9 @@ export interface AppState {
   anotacoesDev: AnotacoesLicao;
   /** Comentários em versículos da Bíblia */
   notasBiblia: NotasBiblia;
+  /** Devocionais baixados do site da CPB (o editor vale por cima) e o que o app lembra do site */
+  cpb: Conteudo;
+  cpbMeta: MetaCpb;
 }
 
 export const state: AppState = {
@@ -70,6 +75,8 @@ export const state: AppState = {
   grifos: {},
   bibliaPos: null,
   importados: {},
+  cpb: {},
+  cpbMeta: {},
   nome: '',
   nomePerguntado: false,
   edicao: 'adultos',
@@ -123,6 +130,9 @@ export async function carregarEstado(): Promise<void> {
   state.nomePerguntado = perguntado === true || !!state.nome;
   state.importados = conteudoValido(importados);
   definirImportados(state.importados);
+  state.cpb = conteudoValido(await s.get<Conteudo>(KEYS.cpb));
+  definirCpb(state.cpb);
+  state.cpbMeta = metaCpbValida(await s.get<MetaCpb>(KEYS.cpbMeta));
   state.grifos = limparGrifos(grifos);
   state.bibliaPos = posValida(pos) ? pos : null;
   state.tamanhoTexto = nivelValido(tamanho);
@@ -144,18 +154,41 @@ export async function carregarEstado(): Promise<void> {
 export async function limparMesesPassados(): Promise<number> {
   const s = getStore();
   const c = podarConteudo(state.importados, state.hoje);
+  const site = podarConteudo(state.cpb, state.hoje);
   const a = podarAnotacoesDev(state.anotacoesDev, state.hoje);
   if (c.removidos) {
     state.importados = c.conteudo;
     definirImportados(c.conteudo);
     await s.set(KEYS.importados, c.conteudo);
   }
+  if (site.removidos) {
+    state.cpb = site.conteudo;
+    definirCpb(site.conteudo);
+    await s.set(KEYS.cpb, site.conteudo);
+  }
   if (a.removidas) {
     state.anotacoesDev = a.anotacoes;
     await s.set(KEYS.devAnotacoes, a.anotacoes);
   }
-  if (c.removidos || a.removidas) emit();
-  return c.removidos;
+  if (c.removidos || site.removidos || a.removidas) emit();
+  return c.removidos + site.removidos;
+}
+
+/**
+ * Guarda devocionais baixados da CPB (só os da janela de meses, ver janela.ts) e o que o app lembra do site.
+ * Avisa as telas só se chegou devocional novo.
+ */
+export async function salvarCpb(publico: PublicoCpb, novos: Livro, meta: MetaPublicoCpb) {
+  const s = getStore();
+  state.cpbMeta = { ...state.cpbMeta, [publico]: meta };
+  await s.set(KEYS.cpbMeta, state.cpbMeta);
+  if (!Object.keys(novos).length) return;
+  const junto = mesclarConteudo(state.cpb, { [publico]: novos });
+  const c = podarConteudo(junto, state.hoje).conteudo;
+  state.cpb = c;
+  definirCpb(c);
+  await s.set(KEYS.cpb, c);
+  emit();
 }
 
 export async function setPublico(p: Publico) {

@@ -4154,3 +4154,13 @@ mark.lg.lg-flash {
 .bible-text .lg-nota {
   font-size: calc(18px * var(--read-scale));
 }
+
+/* Crédito do devocional baixado do site da CPB */
+.credito-fonte {
+  margin: 26px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-3);
+}

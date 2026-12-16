@@ -4,6 +4,8 @@ import { exportarHistorico, importarPacote, restaurarBackup } from './backup-ui'
 import { icons } from './icons';
 import { onlineAtual, quandoVerificou } from '../core/sincronia';
 import { atualizarOnline } from './online-ui';
+import { atualizarCpb } from './cpb-ui';
+import { quandoConferiuCpb } from '../core/cpb-sync';
 import { abrirNome } from './nome';
 import { aplicarTema } from './theme';
 
@@ -43,6 +45,7 @@ export function montarMenu(): HTMLElement {
 
       <p class="drawer-label">Conteúdo</p>
       <div class="drawer-list">
+        <button type="button" class="drawer-item" data-acao="cpb">${icons.download}<span>Devocionais da CPB<small class="drawer-sub" data-cpb-sub></small></span></button>
         <button type="button" class="drawer-item" data-acao="online" hidden>${icons.restore}<span>Atualizar devocionais<small class="drawer-sub" data-online-sub></small></span></button>
         <button type="button" class="drawer-item" data-acao="importar">${icons.book}<span>Importar devocionais</span></button>
       </div>
@@ -81,6 +84,9 @@ export function montarMenu(): HTMLElement {
     } else if (acao === 'nome') {
       fecharMenu();
       abrirNome();
+    } else if (acao === 'cpb') {
+      fecharMenu();
+      await atualizarCpb(true);
     } else if (acao === 'online') {
       fecharMenu();
       await atualizarOnline(true);
@@ -100,6 +106,13 @@ export function montarMenu(): HTMLElement {
 
 function sincronizar() {
   raiz.querySelector('[data-nome-sub]')!.textContent = state.nome || 'Toque para escolher como ser chamado';
+  const meta = state.cpbMeta[state.publico === 'jovem' ? 'jovem' : 'adulto'];
+  raiz.querySelector('[data-cpb-sub]')!.textContent = [
+    meta?.livro,
+    meta?.erro && meta.dia === state.hoje ? 'sem conexão na última vez' : quandoConferiuCpb(),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const on = onlineAtual();
   const item = raiz.querySelector<HTMLElement>('[data-acao="online"]')!;
   item.hidden = !on;

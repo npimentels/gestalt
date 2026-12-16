@@ -26,6 +26,8 @@ export const KEYS = {
   licaoAnotacoes: 'licao_anotacoes',
   devAnotacoes: 'devocional_anotacoes',
   bibliaNotas: 'biblia_notas',
+  cpb: 'devocionais_cpb',
+  cpbMeta: 'cpb_meta',
 } as const;
 
 export class PreferencesStore implements KeyValueStore {

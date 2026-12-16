@@ -32,7 +32,7 @@ function cardHTML(dev: Devocional | null, data: ISODate): string {
       <div class="empty">
         <div class="empty-icon">${icons.book}</div>
         <p class="empty-title">Ainda não há devocional cadastrado para este dia</p>
-        <p class="empty-sub">Experimente outro público ou volte amanhã.</p>
+        <p class="empty-sub">Com internet, ele chega sozinho do site da CPB.</p>
       </div>`;
   }
   const fav = isFavorito(data);
@@ -57,6 +57,7 @@ export const homeView: View = {
     let publicoRender = state.publico;
     let leiturasRender = state.leituras;
     let importadosRender = state.importados;
+    let cpbRender = state.cpb;
     let nomeRender = state.nome;
     let estudosRender = state.estudos;
     let edicaoRender = state.edicao;
@@ -68,6 +69,7 @@ export const homeView: View = {
       publicoRender = state.publico;
       leiturasRender = state.leituras;
       importadosRender = state.importados;
+      cpbRender = state.cpb;
       nomeRender = state.nome;
       estudosRender = state.estudos;
       edicaoRender = state.edicao;
@@ -211,7 +213,7 @@ export const homeView: View = {
     const unsub = subscribe(() => {
       if (state.hoje !== hojeRender) void render(true);
       // leituras substituídas (restauração de backup): redesenha sem animar
-      else if (state.leituras !== leiturasRender || state.importados !== importadosRender || state.estudos !== estudosRender) void render(false);
+      else if (state.leituras !== leiturasRender || state.importados !== importadosRender || state.cpb !== cpbRender || state.estudos !== estudosRender) void render(false);
       else if (state.edicao !== edicaoRender) {
         edicaoRender = state.edicao;
         void atualizarCardLicao(el, () => ativo);

@@ -6,8 +6,8 @@ import {
   weekday,
   type ISODate,
 } from '../core/dates';
-import { carregarLivro, citar, devocionalDoDia, paragrafos } from '../core/content';
-import { alternarFavorito, atualizarHoje, isFavorito, registrarLeitura, salvarAnotacoes, state } from '../core/state';
+import { carregarLivro, citar, devocionalDoDia, origemDoDia, paragrafos } from '../core/content';
+import { alternarFavorito, atualizarHoje, isFavorito, registrarLeitura, salvarAnotacoes, state, subscribe } from '../core/state';
 import { ligarAnotacoes, type Anotador } from './anotar';
 import { capitalize, esc, html, replayClass } from './dom';
 import { icons } from './icons';
@@ -23,6 +23,9 @@ export function readerView(data: ISODate): View {
       let ativo = true;
       let intervalo: ReturnType<typeof setInterval> | undefined;
       let anotador: Anotador | null = null;
+      // sem devocional na tela: se ele chegar (download da CPB), a tela se atualiza
+      let semConteudo = false;
+      let cpbVisto = state.cpb;
 
       const voltarDaqui = () =>
         voltar(data === state.hoje ? { nome: 'home' } : { nome: 'devocionais' });
@@ -41,6 +44,8 @@ export function readerView(data: ISODate): View {
         const livro = await carregarLivro(state.publico);
         if (!ativo) return;
         const dev = devocionalDoDia(livro, data);
+        semConteudo = !dev;
+        cpbVisto = state.cpb;
         if (dev) await registrarLeitura(data);
         if (!ativo) return;
 
@@ -60,7 +65,10 @@ export function readerView(data: ISODate): View {
             </blockquote>
             <div class="reading">
               ${paragrafos(dev.texto).map((p) => `<p>${esc(p)}</p>`).join('')}
-            </div>`
+            </div>
+            ${origemDoDia(state.publico, data) === 'cpb'
+              ? `<p class="credito-fonte">${esc(dev.categoria)} · Casa Publicadora Brasileira (mais.cpb.com.br)</p>`
+              : ''}`
           : html`
             <p class="reader-date">${capitalize(weekday(data))}, ${formatDataLonga(data)}</p>
             <div class="empty">
@@ -160,10 +168,15 @@ export function readerView(data: ISODate): View {
         }
       };
 
+      const unsub = subscribe(() => {
+        if (semConteudo && state.cpb !== cpbVisto) void render();
+      });
+
       void render();
 
       return () => {
         ativo = false;
+        unsub();
         clearInterval(intervalo);
         document.removeEventListener('visibilitychange', onVisivel);
         el.onclick = null;

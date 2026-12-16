@@ -78,6 +78,22 @@ comentários feitos neles (que, sem o texto, apareceriam no mesmo dia do ano seg
 jornada) e favoritos ficam. Importação e sincronização online também só trazem os meses dessa janela; quando o mês
 vira, a sincronização baixa tudo de novo para pegar o mês que entrou na janela. Os textos continuam no editor e no Gist.
 
+**Devocionais da CPB** (`src/core/cpb.ts`, `src/core/cpb-sync.ts`): com internet, o app baixa sozinho os
+devocionais do site da Casa Publicadora Brasileira (mais.cpb.com.br): *Devocional Diário* para Adulto e
+*Devocional Jovem* para Jovem, com o nome do livro do ano como categoria. O site não tem API para isso, então o app
+lê as páginas HTML (classes fixas do tema: `titleMeditacao`, `versoBiblico`, `conteudoMeditacao`...) com HTTP
+nativo do Capacitor (o site não libera CORS). A cada abertura (no máximo a cada 10 minutos) ele:
+
+1. abre a página de listagem, que aponta para o post de hoje, e guarda o devocional de hoje na hora;
+2. uma vez por dia, completa os dias do mês que faltam pela página do ano (só os já liberados);
+3. uma vez por dia, tenta os próximos ids de post para pegar amanhã/depois de amanhã já publicados.
+
+Cada página só é aceita se o dia, o dia da semana e o livro conferem com o esperado. O que vem do editor tem
+prioridade sobre a CPB no mesmo dia (camadas: embutido < CPB < editor). Os textos ficam em `devocionais_cpb` e o
+controle em `cpb_meta`, e seguem a mesma limpeza de meses. Erros (sem internet, site fora do ar, formato mudado)
+não apagam nada: o app guarda o que já conseguiu e tenta de novo depois. No menu, *Devocionais da CPB* mostra o
+livro, quando conferiu e permite buscar na hora. Os textos são da CPB (todos os direitos reservados): uso pessoal.
+
 ## Android (APK)
 
 Requisitos: **Node 24+** (a CLI do Capacitor 9 exige) e Android Studio (que já traz SDK e JDK).

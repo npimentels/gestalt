@@ -11,6 +11,7 @@ import { aplicarEscala } from './core/textsize';
 import { carregarEstado, state } from './core/state';
 import { carregarOnline } from './core/sincronia';
 import { abrirLink, atualizarOnline } from './ui/online-ui';
+import { atualizarCpb, ligarCpb } from './ui/cpb-ui';
 import { esconderBalao } from './ui/feedback';
 import { devocionaisView } from './ui/devocionais';
 import { homeView } from './ui/home';
@@ -100,6 +101,9 @@ async function iniciar() {
   renderRota();
   iniciarDayWatch();
   void atualizarOnline();
+  // devocionais do site da CPB: hoje, os dias que faltam no mês e os próximos (ver core/cpb-sync.ts)
+  void atualizarCpb();
+  ligarCpb();
   // guarda a lição da semana para ler sem internet (depois que a tela inicial já apareceu)
   setTimeout(() => void prepararLicao(), 1500);
 
@@ -125,6 +129,7 @@ async function iniciar() {
     // voltou ao app: confere se chegou devocional novo (no máximo a cada 10 min)
     App.addListener('resume', () => {
       void atualizarOnline();
+      void atualizarCpb();
       void prepararLicao();
     });
     requestAnimationFrame(() => SplashScreen.hide({ fadeOutDuration: 200 }).catch(() => {}));

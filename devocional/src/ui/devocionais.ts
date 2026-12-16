@@ -64,7 +64,7 @@ function cartaoHoje(dev: Devocional | null, hoje: ISODate, lido: boolean): strin
       <div class="dv-hoje card is-vazio">
         <p class="dv-k">${esc(kicker)}</p>
         <p class="dv-t">O devocional de hoje ainda não chegou</p>
-        <p class="dv-m">Quando ele for publicado no editor (ou importado pelo Menu), aparece aqui.</p>
+        <p class="dv-m">Com internet, ele chega sozinho do site da CPB (ou do editor).</p>
       </div>`;
   }
   return html`
@@ -135,7 +135,7 @@ export function devocionaisView(): View {
       let dados: unknown[] = [];
       let dias: Dia[] = [];
 
-      const instantaneo = () => [state.hoje, state.publico, state.leituras, state.favoritos, state.importados, state.anotacoesDev];
+      const instantaneo = () => [state.hoje, state.publico, state.leituras, state.favoritos, state.importados, state.cpb, state.anotacoesDev];
 
       const listaHTML = () => {
         const hoje = state.hoje;
