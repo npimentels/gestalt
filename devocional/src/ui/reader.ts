@@ -25,7 +25,7 @@ export function readerView(data: ISODate): View {
       let anotador: Anotador | null = null;
 
       const voltarDaqui = () =>
-        voltar(data === state.hoje ? { nome: 'home' } : { nome: 'historico' });
+        voltar(data === state.hoje ? { nome: 'home' } : { nome: 'devocionais' });
 
       const render = async () => {
         atualizarHoje();
@@ -35,7 +35,7 @@ export function readerView(data: ISODate): View {
         }
         // só os devocionais do mês atual ficam acessíveis
         if (mesDe(data) !== mesDe(state.hoje)) {
-          trocarPara({ nome: 'historico' });
+          trocarPara({ nome: 'devocionais' });
           return;
         }
         const livro = await carregarLivro(state.publico);
@@ -73,7 +73,7 @@ export function readerView(data: ISODate): View {
               ${icons.lock}<span data-countdown>Liberado em ${formatCountdown(msUntilMidnight())}</span>
             </button>`
           : html`<button type="button" class="btn btn-secondary btn-block" data-back-hist>
-              ${icons.back} Voltar ao histórico
+              ${icons.back} Voltar aos devocionais
             </button>`;
 
         el.innerHTML = html`
@@ -147,7 +147,7 @@ export function readerView(data: ISODate): View {
         const t = e.target as HTMLElement;
         if (t.closest('[data-back]')) return voltarDaqui();
         if (await tratarCliqueTamanho(t, el)) return;
-        if (t.closest('[data-back-hist]')) return voltar({ nome: 'historico' });
+        if (t.closest('[data-back-hist]')) return voltar({ nome: 'devocionais' });
         if (t.closest('[data-next]:not([disabled])')) return trocarPara({ nome: 'home' });
         if (anotador && (await anotador.tratarClique(e))) return;
         const fav = t.closest<HTMLElement>('[data-fav]');

@@ -12,7 +12,7 @@ import { carregarEstado, state } from './core/state';
 import { carregarOnline } from './core/sincronia';
 import { abrirLink, atualizarOnline } from './ui/online-ui';
 import { esconderBalao } from './ui/feedback';
-import { historyView } from './ui/history';
+import { devocionaisView } from './ui/devocionais';
 import { homeView } from './ui/home';
 import { fecharMenu, menuAberto, montarMenu } from './ui/menu';
 import { atualizarNav, montarNav } from './ui/nav';
@@ -37,8 +37,8 @@ function viewDe(r: Rota): View {
   switch (r.nome) {
     case 'ler':
       return readerView(r.data);
-    case 'historico':
-      return historyView();
+    case 'devocionais':
+      return devocionaisView();
     case 'biblia':
       return bibliaView;
     case 'grifos':
@@ -110,7 +110,7 @@ async function iniciar() {
       const r = lerRota();
       const pai = rotaPai(r);
       if (!pai) return App.exitApp();
-      if (r.nome === 'ler') return voltar(pai); // a Leitura é empilhada (pode ter vindo do histórico)
+      if (r.nome === 'ler') return voltar(pai); // a Leitura é empilhada (pode ter vindo da aba Devocionais)
       if ((r.nome === 'capitulo' || LICAO.has(r.nome)) && rotaRetorno()) return voltar(rotaRetorno()!);
       if (LICAO.has(r.nome)) return voltar(pai); // telas da lição são empilhadas
       trocarPara(pai);

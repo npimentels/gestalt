@@ -2,6 +2,7 @@
  * Busca no Gist do GitHub os devocionais que o editor publicou e junta aos importados.
  * Só lê (não precisa de token: o Gist é secreto, quem tem o id consegue ler). Sem internet, nada muda.
  */
+import { podarConteudo } from './janela';
 import { contarNovidades, ehGist, juntarArquivos } from './online';
 import { importarDevocionais, state } from './state';
 import { getStore, KEYS } from './storage';
@@ -14,6 +15,8 @@ export interface Online {
   verificado_em?: number;
   /** Última vez que chegou devocional novo (ms). */
   recebido_em?: number;
+  /** Mês ("YYYY-MM") da última conferência: quando o mês vira, baixa tudo de novo (entram meses que antes ficavam de fora). */
+  mes?: string;
 }
 
 export type ResultadoSync = { ok: true; novos: number } | { ok: false; erro: string };
@@ -47,7 +50,8 @@ export async function conectarOnline(gist: string) {
 export function sincronizarOnline(forcar = false, f: typeof fetch = fetch): Promise<ResultadoSync> | null {
   if (!online) return null;
   if (rodando) return rodando;
-  if (!forcar && online.verificado_em && Date.now() - online.verificado_em < INTERVALO) return null;
+  const virouMes = online.mes !== state.hoje.slice(0, 7);
+  if (!forcar && !virouMes && online.verificado_em && Date.now() - online.verificado_em < INTERVALO) return null;
   rodando = buscar(online, f).finally(() => (rodando = null));
   return rodando;
 }
@@ -56,7 +60,7 @@ async function buscar(o: Online, f: typeof fetch): Promise<ResultadoSync> {
   let resp: Response;
   try {
     resp = await f(`https://api.github.com/gists/${o.gist}`, {
-      headers: { Accept: 'application/vnd.github+json', ...(o.etag ? { 'If-None-Match': o.etag } : {}) },
+      headers: { Accept: 'application/vnd.github+json', ...(o.etag && o.mes === state.hoje.slice(0, 7) ? { 'If-None-Match': o.etag } : {}) },
       cache: 'no-store',
     });
   } catch {
@@ -83,13 +87,15 @@ async function buscar(o: Online, f: typeof fetch): Promise<ResultadoSync> {
   } catch {
     return { ok: false, erro: 'Não foi possível ler os devocionais online.' };
   }
-  const conteudo = juntarArquivos(arquivos);
+  // só o mês atual e os próximos ficam no aparelho (ver janela.ts)
+  const conteudo = podarConteudo(juntarArquivos(arquivos), state.hoje).conteudo;
   const novos = contarNovidades(state.importados, conteudo);
   if (novos) {
     await importarDevocionais(conteudo);
     o.recebido_em = Date.now();
   }
   o.etag = resp.headers.get('etag') ?? undefined;
+  o.mes = state.hoje.slice(0, 7);
   o.verificado_em = Date.now();
   if (online === o) await salvar();
   return { ok: true, novos };

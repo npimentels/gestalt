@@ -3,7 +3,7 @@ import type { ISODate } from '../core/dates';
 export type Rota =
   | { nome: 'home' }
   | { nome: 'ler'; data: ISODate }
-  | { nome: 'historico' }
+  | { nome: 'devocionais' }
   | { nome: 'biblia' }
   | { nome: 'grifos' }
   | { nome: 'livro'; livro: string }
@@ -18,7 +18,8 @@ export function lerRota(hash = location.hash): Rota {
   const h = hash.replace(/^#\/?/, '');
   let m = /^ler\/(\d{4}-\d{2}-\d{2})$/.exec(h);
   if (m) return { nome: 'ler', data: m[1] };
-  if (/^historico(?:\/\d{4}-\d{2})?$/.test(h)) return { nome: 'historico' }; // mês antigo na URL: só existe o atual
+  // "historico" era o nome antigo da aba (e um mês antigo na URL: só existe o atual)
+  if (h === 'devocionais' || /^historico(?:\/\d{4}-\d{2})?$/.test(h)) return { nome: 'devocionais' };
   if (h === 'biblia') return { nome: 'biblia' };
   if (h === 'biblia/grifos') return { nome: 'grifos' };
   if (h === 'licao') return { nome: 'licao' };
@@ -43,8 +44,8 @@ export function hrefDe(r: Rota): string {
       return '#/';
     case 'ler':
       return `#/ler/${r.data}`;
-    case 'historico':
-      return '#/historico';
+    case 'devocionais':
+      return '#/devocionais';
     case 'biblia':
       return '#/biblia';
     case 'grifos':
@@ -149,8 +150,8 @@ export function rotaPai(r: Rota): Rota | null {
 }
 
 /** Aba da barra inferior a que a rota pertence. */
-export function abaDe(r: Rota): 'home' | 'biblia' | 'licao' | 'historico' {
-  if (r.nome === 'historico') return 'historico';
+export function abaDe(r: Rota): 'home' | 'biblia' | 'licao' | 'devocionais' {
+  if (r.nome === 'devocionais') return 'devocionais';
   if (r.nome === 'licao' || r.nome === 'trimestres' || r.nome === 'trimestre' || r.nome === 'semana' || r.nome === 'estudo') return 'licao';
   if (r.nome === 'biblia' || r.nome === 'grifos' || r.nome === 'livro' || r.nome === 'capitulo') return 'biblia';
   return 'home';
@@ -162,7 +163,7 @@ export function profundidade(r: Rota): number {
     case 'home':
     case 'biblia':
     case 'licao':
-    case 'historico':
+    case 'devocionais':
       return 0;
     case 'grifos':
     case 'livro':

@@ -198,7 +198,7 @@ export const homeView: View = {
         const d = dia.dataset.dia!;
         const st = statusAtividade(d, state.hoje, state.leituras, licaoNoPrazo(), licaoEstudada());
         if (st === 'futuro') return mostrarBalao(dia, 'Ainda não chegou');
-        // o devocional de dias passados abre só dentro do mês atual (como no Histórico)
+        // o devocional de dias passados abre só dentro do mês atual (como na aba Devocionais)
         if (d.slice(0, 7) !== state.hoje.slice(0, 7)) return mostrarBalao(dia, STATUS_LABEL[st]);
         const livro = await carregarLivro(state.publico);
         if (devocionalDoDia(livro, d)) irPara({ nome: 'ler', data: d });

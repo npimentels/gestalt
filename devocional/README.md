@@ -68,8 +68,15 @@ para trocar ou incluir versículos, edite a lista — os testes conferem se cada
 **Continue na Bíblia**, com o versículo em que a leitura parou (o primeiro visível na tela ao rolar).
 Um capítulo aberto por esses cards volta para a tela inicial (mesmo depois de avançar capítulos).
 
-O **Histórico** (ícone de calendário) mostra só o mês atual: os devocionais já liberados do mês podem ser
-relidos. No dia 1º ele passa para o novo mês e os meses anteriores deixam de ficar acessíveis.
+A aba **Devocionais** (ícone de nascer do sol, `src/ui/devocionais.ts`) mostra o devocional de hoje, o progresso
+do mês ("12 de 16 dias lidos") e a lista do mês atual, de hoje até o dia 1º, em três abas: *Este mês*, *Favoritos*
+e *Anotações* (devocionais com grifos ou comentários). Só o mês atual fica acessível; no dia 1º a lista recomeça.
+
+**Limpeza dos meses passados** (`src/core/janela.ts`): o aparelho guarda só os devocionais importados do mês atual
+e dos 3 seguintes. Ao abrir o app e quando o mês vira, os de meses que passaram são apagados, junto com os grifos e
+comentários feitos neles (que, sem o texto, apareceriam no mesmo dia do ano seguinte). Leituras (foguinho e
+jornada) e favoritos ficam. Importação e sincronização online também só trazem os meses dessa janela; quando o mês
+vira, a sincronização baixa tudo de novo para pegar o mês que entrou na janela. Os textos continuam no editor e no Gist.
 
 ## Android (APK)
 

@@ -4,7 +4,8 @@ const svg = (body: string, extra = '') =>
 
 export const icons = {
   home: svg('<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>'),
-  history: svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+  // Devocionais: nascer do sol (o momento da manhã com Deus)
+  devocionais: svg('<path d="M3 18h18M7 21h10"/><path d="M6.5 18a5.5 5.5 0 0 1 11 0"/><path d="M12 4.5V8M5 9.5l2.2 2.2M19 9.5l-2.2 2.2"/>'),
   menu: svg('<path d="M5 8h14M5 12h14M5 16h14"/>'),
   heart: svg(
     '<path class="heart-shape" d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',

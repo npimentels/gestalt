@@ -102,14 +102,19 @@ export function importarPacote() {
     });
     if (!ok) return;
     try {
-      await importarDevocionais(r.conteudo);
+      const n = await importarDevocionais(r.conteudo);
+      const fora = r.total - n;
+      const msg = n
+        ? `${n} ${n === 1 ? 'devocional importado' : 'devocionais importados'}.` +
+          (fora ? ` ${fora} de meses que já passaram ou estão longe ficaram de fora (o app guarda o mês atual e os 3 seguintes).` : '')
+        : 'Nenhum devocional do mês atual ou dos 3 seguintes neste arquivo.';
       if (r.gist && onlineAtual()?.gist !== r.gist) {
         // o arquivo veio de um editor que publica online: liga o app a ele
         await conectarOnline(r.gist);
         void sincronizarOnline(true);
-        toast(`${r.total} ${r.total === 1 ? 'devocional importado' : 'devocionais importados'}. Os próximos chegam sozinhos pela internet.`);
+        toast(`${msg} Os próximos chegam sozinhos pela internet.`);
       } else {
-        toast(`${r.total} ${r.total === 1 ? 'devocional importado' : 'devocionais importados'}.`);
+        toast(msg);
       }
     } catch {
       toast('Erro ao salvar os devocionais.', 'erro');
@@ -156,8 +161,8 @@ export function restaurarBackup() {
         anotacoesDev: r.backup.anotacoesDevocional,
         notasBiblia: r.backup.notasBiblia,
       });
-      if (r.backup.devocionais) await importarDevocionais(r.backup.devocionais);
-      toast(nDev ? `Backup restaurado, com ${nDev} devocional(is) importado(s).` : 'Backup restaurado com sucesso.');
+      const n = r.backup.devocionais ? await importarDevocionais(r.backup.devocionais) : 0;
+      toast(nDev && n ? `Backup restaurado, com ${n} devocional(is) importado(s).` : 'Backup restaurado com sucesso.');
     } catch {
       toast('Erro ao salvar os dados restaurados.', 'erro');
     }

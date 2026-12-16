@@ -16,6 +16,7 @@ import {
   type NotasBiblia,
 } from './biblia';
 import { definirImportados } from './content';
+import { podarAnotacoesDev, podarConteudo } from './janela';
 import { conteudoValido, mesclarConteudo, type Conteudo } from './pacote';
 import { marcarLido, PUBLICOS_ATIVOS, type Leituras, type Publico } from './reading';
 import {
@@ -133,6 +134,28 @@ export async function carregarEstado(): Promise<void> {
   state.edicao = edicao && EDICOES.includes(edicao) ? edicao : state.publico === 'jovem' ? 'jovens' : 'adultos';
   state.tema = tema === 'claro' || tema === 'escuro' || tema === 'auto' ? tema : 'auto';
   state.hoje = todayISO();
+  await limparMesesPassados();
+}
+
+/**
+ * Apaga os devocionais (e os grifos e comentários feitos neles) de meses que já passaram.
+ * Roda ao abrir o app e quando o mês vira. Devolve quantos devocionais saíram.
+ */
+export async function limparMesesPassados(): Promise<number> {
+  const s = getStore();
+  const c = podarConteudo(state.importados, state.hoje);
+  const a = podarAnotacoesDev(state.anotacoesDev, state.hoje);
+  if (c.removidos) {
+    state.importados = c.conteudo;
+    definirImportados(c.conteudo);
+    await s.set(KEYS.importados, c.conteudo);
+  }
+  if (a.removidas) {
+    state.anotacoesDev = a.anotacoes;
+    await s.set(KEYS.devAnotacoes, a.anotacoes);
+  }
+  if (c.removidos || a.removidas) emit();
+  return c.removidos;
 }
 
 export async function setPublico(p: Publico) {
@@ -268,22 +291,32 @@ export async function substituirDados(leituras: Leituras, favoritos: ISODate[], 
   if (extras.anotacoesDev) state.anotacoesDev = extras.anotacoesDev;
   if (extras.notasBiblia) state.notasBiblia = extras.notasBiblia;
   emit();
+  if (extras.anotacoesDev) await limparMesesPassados();
 }
 
-/** Acrescenta devocionais importados (em dia repetido, vale o novo). */
-export async function importarDevocionais(novo: Conteudo) {
-  const c = mesclarConteudo(state.importados, novo);
+/**
+ * Acrescenta devocionais importados (em dia repetido, vale o novo).
+ * Só entram os do mês atual e dos próximos (ver `janela.ts`); devolve quantos entraram.
+ */
+export async function importarDevocionais(novo: Conteudo): Promise<number> {
+  const { conteudo: cabe, removidos } = podarConteudo(novo, state.hoje);
+  const total = Object.values(novo).reduce((n, l) => n + Object.keys(l ?? {}).length, 0);
+  if (total === removidos) return 0;
+  const c = mesclarConteudo(state.importados, cabe);
   await getStore().set(KEYS.importados, c);
   state.importados = c;
   definirImportados(c);
   emit();
+  return total - removidos;
 }
 
 /** Atualiza "hoje" se o dia virou. Retorna true se mudou. */
 export function atualizarHoje(): boolean {
   const t = todayISO();
   if (t === state.hoje) return false;
+  const virouMes = t.slice(0, 7) !== state.hoje.slice(0, 7);
   state.hoje = t;
   emit();
+  if (virouMes) void limparMesesPassados();
   return true;
 }

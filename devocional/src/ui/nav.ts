@@ -32,7 +32,7 @@ export function montarNav(): HTMLElement {
     <button type="button" data-tab="home" aria-label="Início">${icons.home}</button>
     <button type="button" data-tab="biblia" aria-label="Bíblia">${icons.bible}</button>
     <button type="button" data-tab="licao" aria-label="Escola Sabatina">${icons.licao}</button>
-    <button type="button" data-tab="historico" aria-label="Histórico">${icons.history}</button>
+    <button type="button" data-tab="devocionais" aria-label="Devocionais">${icons.devocionais}</button>
     <button type="button" data-tab="menu" aria-label="Menu" aria-haspopup="dialog">${icons.menu}</button>`;
   window.addEventListener('scroll', aoRolar, { passive: true });
   nav.addEventListener('click', (e) => {
@@ -40,7 +40,7 @@ export function montarNav(): HTMLElement {
     if (tab === 'home') trocarPara({ nome: 'home' });
     else if (tab === 'biblia') trocarPara({ nome: 'biblia' });
     else if (tab === 'licao') trocarPara({ nome: 'licao' });
-    else if (tab === 'historico') trocarPara({ nome: 'historico' });
+    else if (tab === 'devocionais') trocarPara({ nome: 'devocionais' });
     else if (tab === 'menu') abrirMenu();
   });
   return nav;
