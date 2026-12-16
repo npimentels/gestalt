@@ -92,6 +92,7 @@ function destacarPerguntas(raiz: HTMLElement, doc: Document) {
     box.className = 'pergunta';
     const rot = doc.createElement('b');
     rot.className = 'pergunta-rot';
+    rot.dataset.fora = ''; // rótulo do app: fica fora do texto que pode ser grifado
     rot.innerHTML = `${ICONE_PERGUNTA} Para estudar`;
     const corpo = doc.createElement('div');
     corpo.append(...(filhos[0] as Element).childNodes);

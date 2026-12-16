@@ -106,7 +106,7 @@ android/           projeto nativo gerado pelo Capacitor
 
 Ficam no `@capacitor/preferences`, nas chaves `leituras`, `favoritos`, `audience`, `tema`, `tamanho_texto`,
 `grifos`, `biblia_pos` (`{ livro, cap, verso, em }`), `devocionais_importados`, `licao_edicao` (`adultos`/`jovens`)
-e `licao_estudos` (`{ "trimestre/lição/dia": { data, em } }`)
+`licao_estudos` (`{ "trimestre/lição/dia": { data, em } }`) e `licao_anotacoes` (grifos e comentários na lição, por dia)
 (a interface está em `src/core/storage.ts`). A sequência nunca é salva: é calculada ao abrir o app.
 No menu, *Exportar histórico* gera `devocional-backup-AAAA-MM-DD.json`; *Restaurar backup* valida o arquivo
 e pede confirmação antes de substituir os dados.
@@ -120,3 +120,10 @@ Trimestres antigos são baixados quando abertos. As referências bíblicas da li
 
 Marcar o estudo do dia conta para a sequência (o foguinho), do mesmo jeito que o devocional: um dos dois acende o dia,
 os dois juntos fazem um "dia completo". Os estudos entram no backup.
+
+No estudo do dia dá para grifar trechos (pressionar e arrastar), comentar cada grifo e escrever uma anotação livre
+("Minhas anotações", no fim do texto). O grifo guarda a posição e o próprio trecho, então sobrevive a pequenas
+correções no texto da lição. Grifos e anotações também entram no backup.
+
+Na Bíblia e na lição, os botões nas laterais da tela passam para o capítulo/dia anterior ou seguinte
+(na lição, atravessando para a lição vizinha do trimestre).

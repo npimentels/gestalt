@@ -1,3 +1,4 @@
+import { anotacoesValidas, type AnotacoesDia, type AnotacoesLicao } from './licao-notas';
 import { todayISO, type ISODate } from './dates';
 import { getStore, KEYS } from './storage';
 import { limparNome } from './saudacao';
@@ -47,6 +48,8 @@ export interface AppState {
   /** Escola Sabatina: edição escolhida e dias estudados */
   edicao: Edicao;
   estudos: Estudos;
+  /** Grifos e comentários na lição, por dia ("trimestre/lição/dia") */
+  anotacoes: AnotacoesLicao;
 }
 
 export const state: AppState = {
@@ -63,6 +66,7 @@ export const state: AppState = {
   nomePerguntado: false,
   edicao: 'adultos',
   estudos: {},
+  anotacoes: {},
 };
 
 // Conjuntos de datas derivados dos estudos (recalculados só quando os estudos mudam).
@@ -102,6 +106,7 @@ export async function carregarEstado(): Promise<void> {
     s.get<Estudos>(KEYS.licaoEstudos),
     s.get<Edicao>(KEYS.licaoEdicao),
   ]);
+  state.anotacoes = anotacoesValidas(await s.get<AnotacoesLicao>(KEYS.licaoAnotacoes));
   state.nome = limparNome(nome);
   state.nomePerguntado = perguntado === true || !!state.nome;
   state.importados = conteudoValido(importados);
@@ -150,6 +155,16 @@ export async function registrarEstudo(chave: string, data: ISODate): Promise<boo
   await getStore().set(KEYS.licaoEstudos, novo);
   emit();
   return true;
+}
+
+/** Guarda as anotações de um dia da lição (undefined = apaga). */
+export async function salvarAnotacoes(chave: string, dia: AnotacoesDia | undefined) {
+  const novo = { ...state.anotacoes };
+  if (dia) novo[chave] = dia;
+  else delete novo[chave];
+  state.anotacoes = novo;
+  await getStore().set(KEYS.licaoAnotacoes, novo);
+  emit();
 }
 
 export async function setTema(t: Tema) {
@@ -211,16 +226,24 @@ export async function alternarFavorito(data: ISODate): Promise<boolean> {
  * Substitui leituras e favoritos (restauração de backup).
  * Grifos só são substituídos se vierem no backup (backups antigos não têm).
  */
-export async function substituirDados(leituras: Leituras, favoritos: ISODate[], grifos?: Grifos, estudos?: Estudos) {
+export async function substituirDados(
+  leituras: Leituras,
+  favoritos: ISODate[],
+  grifos?: Grifos,
+  estudos?: Estudos,
+  anotacoes?: AnotacoesLicao,
+) {
   const s = getStore();
   await s.set(KEYS.leituras, leituras);
   await s.set(KEYS.favoritos, favoritos);
   if (grifos) await s.set(KEYS.grifos, grifos);
   if (estudos) await s.set(KEYS.licaoEstudos, estudos);
+  if (anotacoes) await s.set(KEYS.licaoAnotacoes, anotacoes);
   state.leituras = leituras;
   state.favoritos = favoritos;
   if (grifos) state.grifos = grifos;
   if (estudos) state.estudos = estudos;
+  if (anotacoes) state.anotacoes = anotacoes;
   emit();
 }
 

@@ -6,17 +6,31 @@ import { registrarEstudo, state } from '../../core/state';
 import { esc, replayClass } from '../dom';
 import { toast } from '../feedback';
 import { icons } from '../icons';
+import { botoesPaginaHTML, cliquePagina, ligarBotoesPagina, type Pagina } from '../paginar';
 import { rotaPai, rotaRetorno, sugerirDirecao, trocarPara, voltar, type Rota } from '../router';
 import { atualizarControleTamanho, controleTamanhoHTML, tratarCliqueTamanho } from '../text-size';
 import type { View } from '../view';
 import { avisoErroHTML, diaMesLongo, esqueletoHTML, nomeDoDia, rotuloDia } from './comum';
 import { htmlDaLicao } from './html';
+import { ligarAnotacoes, type Anotador } from './anotar';
 import { abrirVersos } from './versos';
 
 const DIA_LONGO: Record<string, string> = {
   Domingo: 'Domingo', Segunda: 'Segunda-feira', Terça: 'Terça-feira', Quarta: 'Quarta-feira',
   Quinta: 'Quinta-feira', Sexta: 'Sexta-feira', Sábado: 'Sábado',
 };
+
+/** Dia anterior/seguinte (pode ser de outra lição do trimestre). */
+interface Vizinho {
+  l: string;
+  dia: DiaResumo;
+  /** posição do dia na lição dele (0 = sábado à tarde) */
+  j: number;
+  outraLicao: boolean;
+}
+
+const rotuloVizinho = (v: Vizinho) =>
+  `${v.outraLicao ? `Lição ${Number(v.l) || v.l} · ` : ''}${rotuloDia(v.dia, v.j === 0)}`;
 
 function botaoHTML(chave: string, d: DiaResumo): string {
   if (ehAuxiliar(d) || !d.data) return '';
@@ -47,27 +61,66 @@ export function estudoView(q: string, l: string, d: string): View {
             <div class="reader-tools">${controleTamanhoHTML()}</div>
           </div>
           <article class="reader-body" data-corpo>${esqueletoHTML(6)}</article>
+          <section class="anot-sec" data-anot></section>
           <footer class="reader-foot estudo-foot" data-rodape></footer>
-        </section>`;
+        </section>
+        <div data-pag-host></div>`;
       atualizarControleTamanho(el);
       const corpo = el.querySelector<HTMLElement>('[data-corpo]')!;
       const rodape = el.querySelector<HTMLElement>('[data-rodape]')!;
+      const secaoAnot = el.querySelector<HTMLElement>('[data-anot]')!;
+      const pagHost = el.querySelector<HTMLElement>('[data-pag-host]')!;
+      const desligarPag = ligarBotoesPagina(el);
+      let anotador: Anotador | null = null;
+      let viz: [Vizinho | null, Vizinho | null] = [null, null];
+
+      const vizinhosLocais = (): [Vizinho | null, Vizinho | null] => {
+        const i = dias.findIndex((x) => x.id === d);
+        const v = (j: number): Vizinho | null => (dias[j] ? { l, dia: dias[j], j, outraLicao: false } : null);
+        return i < 0 ? [null, null] : [v(i - 1), v(i + 1)];
+      };
+
+      /** Completa os vizinhos com o último dia da lição anterior / o primeiro da seguinte. */
+      const vizinhosDoTrimestre = async (): Promise<[Vizinho | null, Vizinho | null]> => {
+        const [ant, prox] = vizinhosLocais();
+        if (ant && prox) return [ant, prox];
+        const f = fonteLicao();
+        const tc = await f.trimestre(q, false);
+        const li = tc.licoes.findIndex((x) => x.id === l);
+        const de = async (k: number, ultimo: boolean): Promise<Vizinho | null> => {
+          const outra = tc.licoes[k];
+          if (!outra) return null;
+          const lc = await f.licao(q, outra.id);
+          const j = ultimo ? lc.dias.length - 1 : 0;
+          return lc.dias[j] ? { l: outra.id, dia: lc.dias[j], j, outraLicao: true } : null;
+        };
+        return [ant ?? (li > 0 ? await de(li - 1, true) : null), prox ?? (li >= 0 ? await de(li + 1, false) : null)];
+      };
+
+      const pintarPag = () => {
+        const p = (v: Vizinho | null, dir: -1 | 1): Pagina | null =>
+          v ? { alvo: `${v.l}/${v.dia.id}`, rotulo: `${dir < 0 ? 'Dia anterior' : 'Próximo dia'}: ${rotuloVizinho(v)} · ${v.dia.titulo}` } : null;
+        pagHost.innerHTML = botoesPaginaHTML(p(viz[0], -1), p(viz[1], 1));
+      };
 
       const pintarRodape = () => {
-        const i = dias.findIndex((x) => x.id === d);
-        const atual = dias[i];
+        const atual = dias.find((x) => x.id === d);
         if (!atual) return (rodape.innerHTML = '');
-        const ant = dias[i - 1];
-        const prox = dias[i + 1];
-        const passo = (x: DiaResumo | undefined, j: number, dir: -1 | 1) =>
+        const passo = (x: Vizinho | null, dir: -1 | 1) =>
           x
-            ? `<button type="button" class="pn-btn ${dir < 0 ? 'ant' : 'prox'}" data-ir="${esc(x.id)}" data-dir="${dir}">
-                ${dir < 0 ? icons.chevronLeft : ''}<span><small>${rotuloDia(x, j === 0)}</small>${esc(x.titulo)}</span>${dir > 0 ? icons.chevronRight : ''}
+            ? `<button type="button" class="pn-btn ${dir < 0 ? 'ant' : 'prox'}" data-ir="${esc(`${x.l}/${x.dia.id}`)}" data-dir="${dir}">
+                ${dir < 0 ? icons.chevronLeft : ''}<span><small>${esc(rotuloVizinho(x))}</small>${esc(x.dia.titulo)}</span>${dir > 0 ? icons.chevronRight : ''}
               </button>`
             : '<span></span>';
         rodape.innerHTML = `
           <div data-botao>${botaoHTML(chave, atual)}</div>
-          <nav class="pn" aria-label="Outros dias da lição">${passo(ant, i - 1, -1)}${passo(prox, i + 1, 1)}</nav>`;
+          <nav class="pn" aria-label="Outros dias da lição">${passo(viz[0], -1)}${passo(viz[1], 1)}</nav>`;
+      };
+
+      const mostrarVizinhos = (v: [Vizinho | null, Vizinho | null]) => {
+        viz = v;
+        pintarRodape();
+        pintarPag();
       };
 
       const render = async () => {
@@ -90,11 +143,23 @@ export function estudoView(q: string, l: string, d: string): View {
             </header>
             <div class="reading licao">${htmlDaLicao(dia.html)}</div>`;
           replayClass(corpo, 'ls-entra');
-          pintarRodape();
+          anotador?.desligar();
+          anotador = ligarAnotacoes({
+            raiz: el,
+            leitura: corpo.querySelector<HTMLElement>('.reading.licao')!,
+            secao: secaoAnot,
+            chave,
+            referencia: `Lição ${Number(l) || l} · ${dia.titulo || resumo?.titulo || ''}`,
+          });
+          mostrarVizinhos(vizinhosLocais());
+          vizinhosDoTrimestre()
+            .then((v) => ativo && (v[0]?.dia.id !== viz[0]?.dia.id || v[1]?.dia.id !== viz[1]?.dia.id || v[0]?.l !== viz[0]?.l || v[1]?.l !== viz[1]?.l) && mostrarVizinhos(v))
+            .catch(() => {});
         } catch (e) {
           if (!ativo) return;
           corpo.innerHTML = avisoErroHTML(e);
           rodape.innerHTML = '';
+          secaoAnot.innerHTML = '';
         }
       };
 
@@ -116,13 +181,18 @@ export function estudoView(q: string, l: string, d: string): View {
           corpo.innerHTML = esqueletoHTML(6);
           return void render();
         }
+        const pag = cliquePagina(t);
+        const ir = t.closest<HTMLElement>('[data-ir]');
+        if (pag || ir) {
+          const [nl, nd] = (pag?.alvo ?? ir!.dataset.ir!).split('/');
+          const dir = pag?.dir ?? (ir!.dataset.dir === '-1' ? -1 : 1);
+          sugerirDirecao(dir < 0 ? 'voltar' : 'avancar');
+          return trocarPara({ nome: 'estudo', q, l: nl, d: nd });
+        }
+        if (t.closest('.lg-nota')) return void (await anotador?.tratarClique(t));
         const ref = t.closest<HTMLElement>('[data-ref]')?.dataset.ref;
         if (ref) return void abrirVersos(ref, refs[ref], rota);
-        const ir = t.closest<HTMLElement>('[data-ir]');
-        if (ir) {
-          sugerirDirecao(ir.dataset.dir === '-1' ? 'voltar' : 'avancar');
-          return trocarPara({ nome: 'estudo', q, l, d: ir.dataset.ir! });
-        }
+        if (anotador && (await anotador.tratarClique(t))) return;
         if (t.closest('[data-marcar]')) {
           const atual = dias.find((x) => x.id === d);
           if (!atual?.data) return;
@@ -149,6 +219,8 @@ export function estudoView(q: string, l: string, d: string): View {
         ativo = false;
         el.onclick = null;
         el.onkeydown = null;
+        anotador?.desligar();
+        desligarPag();
       };
     },
   };

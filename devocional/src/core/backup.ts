@@ -2,6 +2,7 @@ import { grifoValido, type Grifos } from './biblia';
 import { isValidISO, type ISODate } from './dates';
 import { contar, conteudoValido, type Conteudo } from './pacote';
 import { estudosValidos, type Estudos } from './licao';
+import { anotacoesValidas, type AnotacoesLicao } from './licao-notas';
 import { PUBLICOS, type Leituras, type Publico } from './reading';
 
 export const BACKUP_VERSAO = 1;
@@ -17,6 +18,8 @@ export interface Backup {
   devocionais?: Conteudo;
   /** Dias da lição da Escola Sabatina marcados como estudados (opcional). */
   estudos?: Estudos;
+  /** Grifos e comentários na lição (opcional). */
+  anotacoes?: AnotacoesLicao;
 }
 
 export function montarBackup(
@@ -26,6 +29,7 @@ export function montarBackup(
   agora = new Date(),
   devocionais: Conteudo = {},
   estudos: Estudos = {},
+  anotacoes: AnotacoesLicao = {},
 ): Backup {
   return {
     versao: BACKUP_VERSAO,
@@ -35,6 +39,7 @@ export function montarBackup(
     grifos,
     ...(contar(devocionais).total ? { devocionais } : {}),
     ...(Object.keys(estudos).length ? { estudos } : {}),
+    ...(Object.keys(anotacoes).length ? { anotacoes } : {}),
   };
 }
 
@@ -113,6 +118,13 @@ export function validarBackup(texto: string): ResultadoValidacao {
     }
     estudos = estudosValidos(o.estudos);
   }
+  let anotacoes: AnotacoesLicao | undefined;
+  if (o.anotacoes !== undefined) {
+    if (!o.anotacoes || typeof o.anotacoes !== 'object' || Array.isArray(o.anotacoes)) {
+      return { ok: false, erro: 'Anotações da lição inválidas.' };
+    }
+    anotacoes = anotacoesValidas(o.anotacoes);
+  }
   return {
     ok: true,
     backup: {
@@ -123,6 +135,7 @@ export function validarBackup(texto: string): ResultadoValidacao {
       ...(grifos ? { grifos } : {}),
       ...(devocionais ? { devocionais } : {}),
       ...(estudos ? { estudos } : {}),
+      ...(anotacoes ? { anotacoes } : {}),
     },
   };
 }

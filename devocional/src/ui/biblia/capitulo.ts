@@ -12,28 +12,15 @@ import {
 } from '../../core/biblia';
 import { todayISO } from '../../core/dates';
 import { grifar, removerGrifo, setBibliaPos, state } from '../../core/state';
-import { esc, html } from '../dom';
+import { copiar, esc, html } from '../dom';
 import { toast } from '../feedback';
 import { icons } from '../icons';
 import { registrarCamada } from '../layers';
-import { rotaRetorno, trocarPara, veioDoInicio, voltar, type Rota } from '../router';
+import { botoesPaginaHTML, cliquePagina, ligarBotoesPagina } from '../paginar';
+import { rotaRetorno, sugerirDirecao, trocarPara, veioDoInicio, voltar, type Rota } from '../router';
 import { atualizarControleTamanho, controleTamanhoHTML, tratarCliqueTamanho } from '../text-size';
 import type { View } from '../view';
 
-async function copiar(texto: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(texto);
-    return true;
-  } catch {
-    const ta = Object.assign(document.createElement('textarea'), { value: texto });
-    ta.style.cssText = 'position:fixed;opacity:0';
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    return ok;
-  }
-}
 
 export function capituloView(id: string, cap: number, verso?: number): View {
   return {
@@ -73,6 +60,7 @@ export function capituloView(id: string, cap: number, verso?: number): View {
         timerPos = window.setTimeout(() => salvarPos(versoNoTopo()), 400);
       };
       window.addEventListener('scroll', aoRolar, { passive: true });
+      const desligarPag = ligarBotoesPagina(el);
 
       const render = async () => {
         const texto = await carregarTextoLivro(id);
@@ -88,7 +76,7 @@ export function capituloView(id: string, cap: number, verso?: number): View {
         const prox = vizinho(id, cap, 1);
         const navBtn = (v: { livro: string; cap: number } | null, d: -1 | 1) =>
           v
-            ? `<button type="button" class="btn btn-secondary ch-step" data-ir="${v.livro}.${v.cap}"
+            ? `<button type="button" class="btn btn-secondary ch-step" data-ir="${v.livro}.${v.cap}" data-dir="${d}"
                 aria-label="${d === -1 ? 'Capítulo anterior' : 'Próximo capítulo'}: ${esc(formatarRef(v.livro, v.cap))}">
                 ${d === -1 ? icons.chevronLeft : ''}<span>${esc(formatarRef(v.livro, v.cap))}</span>${d === 1 ? icons.chevronRight : ''}
               </button>`
@@ -126,6 +114,10 @@ export function capituloView(id: string, cap: number, verso?: number): View {
             <nav class="ch-nav" aria-label="Capítulos">${navBtn(ant, -1)}${navBtn(prox, 1)}</nav>
             <p class="credit">Bíblia Livre (BLIVRE) · CC BY 3.0 BR</p>
           </section>
+          ${botoesPaginaHTML(
+            ant ? { alvo: `${ant.livro}.${ant.cap}`, rotulo: `Capítulo anterior: ${formatarRef(ant.livro, ant.cap)}` } : null,
+            prox ? { alvo: `${prox.livro}.${prox.cap}`, rotulo: `Próximo capítulo: ${formatarRef(prox.livro, prox.cap)}` } : null,
+          )}
           <div class="sheet" role="dialog" aria-label="Grifar versículo" aria-hidden="true">
             <div class="sheet-head">
               <strong data-sheet-ref></strong>
@@ -215,9 +207,12 @@ export function capituloView(id: string, cap: number, verso?: number): View {
         if (t.closest('[data-back]') || t.closest('[data-capitulos]')) {
           return trocarPara({ nome: 'livro', livro: id });
         }
-        const ir = t.closest<HTMLElement>('[data-ir]')?.dataset.ir;
+        const pag = cliquePagina(t);
+        const ir = pag?.alvo ?? t.closest<HTMLElement>('[data-ir]')?.dataset.ir;
         if (ir) {
           const [l, c] = ir.split('.');
+          const dir = pag?.dir ?? (t.closest<HTMLElement>('[data-ir]')?.dataset.dir === '-1' ? -1 : 1);
+          sugerirDirecao(dir < 0 ? 'voltar' : 'avancar');
           return trocarPara({ nome: 'capitulo', livro: l, cap: Number(c) } as Rota);
         }
         if (t.closest('[data-sheet-close]')) return fecharSelecao();
@@ -265,6 +260,7 @@ export function capituloView(id: string, cap: number, verso?: number): View {
         ativo = false;
         rastrear = false;
         window.removeEventListener('scroll', aoRolar);
+        desligarPag();
         el.onclick = null;
         fecharCamada?.();
         document.body.classList.remove('sheet-open');

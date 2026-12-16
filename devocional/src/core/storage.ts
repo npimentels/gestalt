@@ -23,6 +23,7 @@ export const KEYS = {
   nomePerguntado: 'nome_perguntado',
   licaoEstudos: 'licao_estudos',
   licaoEdicao: 'licao_edicao',
+  licaoAnotacoes: 'licao_anotacoes',
 } as const;
 
 export class PreferencesStore implements KeyValueStore {
