@@ -11,7 +11,7 @@ import { importarDevocionais, state, substituirDados } from '../core/state';
 import { confirmar, toast } from './feedback';
 
 export async function exportarHistorico() {
-  const backup = montarBackup(state.leituras, state.favoritos, state.grifos, new Date(), state.importados);
+  const backup = montarBackup(state.leituras, state.favoritos, state.grifos, new Date(), state.importados, state.estudos);
   const nome = nomeArquivoBackup(todayISO());
   const json = JSON.stringify(backup, null, 2);
   try {
@@ -128,12 +128,13 @@ export function restaurarBackup() {
         (r.backup.grifos
           ? `O arquivo tem ${nLeituras} leitura(s), ${nFav} favorito(s) e ${nGrifos} versículo(s) grifado(s). Isso vai substituir seu histórico, favoritos e grifos atuais.`
           : `O arquivo tem ${nLeituras} leitura(s) e ${nFav} favorito(s). Isso vai substituir seu histórico e favoritos atuais (seus grifos da Bíblia são mantidos).`) +
-        (nDev ? ` Os ${nDev} devocional(is) importado(s) do arquivo serão somados aos seus.` : ''),
+        (nDev ? ` Os ${nDev} devocional(is) importado(s) do arquivo serão somados aos seus.` : '') +
+        (r.backup.estudos ? ` Os ${Object.keys(r.backup.estudos).length} dia(s) de lição estudados também serão restaurados.` : ''),
       ok: 'Substituir',
     });
     if (!ok) return;
     try {
-      await substituirDados(r.backup.leituras, r.backup.favoritos, r.backup.grifos);
+      await substituirDados(r.backup.leituras, r.backup.favoritos, r.backup.grifos, r.backup.estudos);
       if (r.backup.devocionais) await importarDevocionais(r.backup.devocionais);
       toast(nDev ? `Backup restaurado, com ${nDev} devocional(is) importado(s).` : 'Backup restaurado com sucesso.');
     } catch {

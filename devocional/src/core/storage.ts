@@ -21,6 +21,8 @@ export const KEYS = {
   online: 'devocionais_online',
   nome: 'nome',
   nomePerguntado: 'nome_perguntado',
+  licaoEstudos: 'licao_estudos',
+  licaoEdicao: 'licao_edicao',
 } as const;
 
 export class PreferencesStore implements KeyValueStore {

@@ -1,4 +1,4 @@
-import { PUBLICO_LABEL, PUBLICOS } from '../../../devocional/src/core/reading';
+import { PUBLICO_LABEL, PUBLICOS_ATIVOS } from '../../../devocional/src/core/reading';
 import { esc } from '../../../devocional/src/ui/dom';
 import { confirmar, toast } from '../../../devocional/src/ui/feedback';
 import { estado, processar, salvarConfig, zerarGasto } from '../core/editor';
@@ -76,7 +76,7 @@ export function configView(el: HTMLElement) {
       <section class="card cfg">
         <h2 class="cfg-t">Público padrão das fotos</h2>
         <div class="segmented" role="group" aria-label="Público">
-          ${PUBLICOS.map((p) => `<button type="button" data-publico="${p}" class="${estado.config.publico === p ? 'active' : ''}" aria-pressed="${estado.config.publico === p}">${PUBLICO_LABEL[p]}</button>`).join('')}
+          ${PUBLICOS_ATIVOS.map((p) => `<button type="button" data-publico="${p}" class="${estado.config.publico === p ? 'active' : ''}" aria-pressed="${estado.config.publico === p}">${PUBLICO_LABEL[p]}</button>`).join('')}
         </div>
       </section>
 

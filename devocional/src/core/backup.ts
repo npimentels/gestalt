@@ -1,6 +1,7 @@
 import { grifoValido, type Grifos } from './biblia';
 import { isValidISO, type ISODate } from './dates';
 import { contar, conteudoValido, type Conteudo } from './pacote';
+import { estudosValidos, type Estudos } from './licao';
 import { PUBLICOS, type Leituras, type Publico } from './reading';
 
 export const BACKUP_VERSAO = 1;
@@ -14,6 +15,8 @@ export interface Backup {
   grifos?: Grifos;
   /** Devocionais importados do editor (opcional). */
   devocionais?: Conteudo;
+  /** Dias da lição da Escola Sabatina marcados como estudados (opcional). */
+  estudos?: Estudos;
 }
 
 export function montarBackup(
@@ -22,6 +25,7 @@ export function montarBackup(
   grifos: Grifos = {},
   agora = new Date(),
   devocionais: Conteudo = {},
+  estudos: Estudos = {},
 ): Backup {
   return {
     versao: BACKUP_VERSAO,
@@ -30,6 +34,7 @@ export function montarBackup(
     favoritos: [...favoritos].sort(),
     grifos,
     ...(contar(devocionais).total ? { devocionais } : {}),
+    ...(Object.keys(estudos).length ? { estudos } : {}),
   };
 }
 
@@ -101,6 +106,13 @@ export function validarBackup(texto: string): ResultadoValidacao {
     devocionais = conteudoValido(o.devocionais);
     if (!contar(devocionais).total) devocionais = undefined;
   }
+  let estudos: Estudos | undefined;
+  if (o.estudos !== undefined) {
+    if (!o.estudos || typeof o.estudos !== 'object' || Array.isArray(o.estudos)) {
+      return { ok: false, erro: 'Lista de estudos da lição inválida.' };
+    }
+    estudos = estudosValidos(o.estudos);
+  }
   return {
     ok: true,
     backup: {
@@ -110,6 +122,7 @@ export function validarBackup(texto: string): ResultadoValidacao {
       favoritos: favoritos.sort(),
       ...(grifos ? { grifos } : {}),
       ...(devocionais ? { devocionais } : {}),
+      ...(estudos ? { estudos } : {}),
     },
   };
 }

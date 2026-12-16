@@ -17,12 +17,17 @@ import { homeView } from './ui/home';
 import { fecharMenu, menuAberto, montarMenu } from './ui/menu';
 import { atualizarNav, montarNav } from './ui/nav';
 import { readerView } from './ui/reader';
-import { lerRota, onRota, rotaPai, trocarPara, veioDoInicio, voltar, type Rota } from './ui/router';
+import { lerRota, onRota, profundidade, rotaPai, rotaRetorno, tomarDirecao, trocarPara, voltar, type Rota } from './ui/router';
 import { fecharCamadaTopo } from './ui/layers';
 import { bibliaView, grifosView } from './ui/biblia/inicio';
 import { livroView } from './ui/biblia/livro';
 import { capituloView } from './ui/biblia/capitulo';
 import { iniciarTema } from './ui/theme';
+import { licaoView, trimestreView } from './ui/licao/inicio';
+import { trimestresView } from './ui/licao/trimestres';
+import { semanaView } from './ui/licao/semana';
+import { estudoView } from './ui/licao/estudo';
+import { prepararLicao } from './ui/licao/sincronizar';
 import type { View } from './ui/view';
 
 const app = document.getElementById('app')!;
@@ -42,13 +47,41 @@ function viewDe(r: Rota): View {
       return livroView(r.livro);
     case 'capitulo':
       return capituloView(r.livro, r.cap, r.verso);
+    case 'licao':
+      return licaoView;
+    case 'trimestres':
+      return trimestresView;
+    case 'trimestre':
+      return trimestreView(r.q);
+    case 'semana':
+      return semanaView(r.q, r.l);
+    case 'estudo':
+      return estudoView(r.q, r.l, r.d);
     default:
       return homeView;
   }
 }
 
+const LICAO = new Set<Rota['nome']>(['licao', 'trimestres', 'trimestre', 'semana', 'estudo']);
+let anterior: Rota | null = null;
+
+/** Direção da animação: entrar numa tela mais "funda" desliza da direita; voltar, da esquerda; trocar de aba, sobe suave. */
+function direcao(de: Rota | null, para: Rota): 'avancar' | 'voltar' | 'aba' {
+  const dica = tomarDirecao();
+  if (dica) return dica;
+  if (!de) return 'aba';
+  const a = profundidade(de);
+  const b = profundidade(para);
+  if (b === 0 && a === 0) return 'aba';
+  if (b > a) return 'avancar';
+  if (b < a) return 'voltar';
+  return 'aba';
+}
+
 function renderRota() {
   const r = lerRota();
+  document.documentElement.dataset.nav = direcao(anterior, r);
+  anterior = r;
   esconderBalao();
   fecharMenu();
   desmontar?.();
@@ -67,6 +100,8 @@ async function iniciar() {
   renderRota();
   iniciarDayWatch();
   void atualizarOnline();
+  // guarda a lição da semana para ler sem internet (depois que a tela inicial já apareceu)
+  setTimeout(() => void prepararLicao(), 1500);
 
   if (Capacitor.isNativePlatform()) {
     App.addListener('backButton', () => {
@@ -76,7 +111,8 @@ async function iniciar() {
       const pai = rotaPai(r);
       if (!pai) return App.exitApp();
       if (r.nome === 'ler') return voltar(pai); // a Leitura é empilhada (pode ter vindo do histórico)
-      if (r.nome === 'capitulo' && veioDoInicio()) return voltar({ nome: 'home' });
+      if ((r.nome === 'capitulo' || LICAO.has(r.nome)) && rotaRetorno()) return voltar(rotaRetorno()!);
+      if (LICAO.has(r.nome)) return voltar(pai); // telas da lição são empilhadas
       trocarPara(pai);
     });
     // link "Conectar o app" vindo do Devocional Editor
@@ -87,7 +123,10 @@ async function iniciar() {
       })
       .catch(() => {});
     // voltou ao app: confere se chegou devocional novo (no máximo a cada 10 min)
-    App.addListener('resume', () => void atualizarOnline());
+    App.addListener('resume', () => {
+      void atualizarOnline();
+      void prepararLicao();
+    });
     requestAnimationFrame(() => SplashScreen.hide({ fadeOutDuration: 200 }).catch(() => {}));
   }
 }

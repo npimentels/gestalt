@@ -1,7 +1,8 @@
 # Devocional
 
 App pessoal de leitura diária de devocionais. Vite + TypeScript (sem framework de UI) + Capacitor (Android).
-100% offline: sem login, sem backend, sem rede. A fonte de leitura (Literata) vem embutida no app.
+Devocionais e Bíblia 100% offline: sem login, sem backend. A fonte de leitura (Literata) vem embutida no app.
+A única parte que usa a rede é a **Escola Sabatina** (ver abaixo), e ela também funciona offline depois do primeiro download.
 
 ## Rodar no navegador
 
@@ -93,8 +94,9 @@ conteudo/          textos simples (entrada do importador)
 scripts/           parser.mjs (puro, testado) e importar.mjs (CLI)
 src/data/          adulto.json, jovem.json, mulher.json (chave "MM-DD")
 src/data/biblia/   Bíblia Livre: index.json + livros/<ID>.json
-src/core/          formato e pacote (compartilhados com o editor), datas, storage, leitura/sequência, conteúdo, Bíblia/grifos, backup, estado, virada do dia
-src/ui/            telas (home, reader, history, biblia/), menu, nav, balões/toast/diálogo, ícones
+src/core/          licao.ts (Escola Sabatina: leitura da API, versículos, estudos) e licao-fonte.ts (download e cache),
+                   formato e pacote (compartilhados com o editor), datas, storage, leitura/sequência, conteúdo, Bíblia/grifos, backup, estado, virada do dia
+src/ui/            telas (home, reader, history, biblia/, licao/), menu, nav, balões/toast/diálogo, ícones
 src/styles/        main.css (variáveis de tema claro/escuro)
 tests/             Vitest
 android/           projeto nativo gerado pelo Capacitor
@@ -103,7 +105,18 @@ android/           projeto nativo gerado pelo Capacitor
 ## Dados
 
 Ficam no `@capacitor/preferences`, nas chaves `leituras`, `favoritos`, `audience`, `tema`, `tamanho_texto`,
-`grifos`, `biblia_pos` (`{ livro, cap, verso, em }`) e `devocionais_importados`
+`grifos`, `biblia_pos` (`{ livro, cap, verso, em }`), `devocionais_importados`, `licao_edicao` (`adultos`/`jovens`)
+e `licao_estudos` (`{ "trimestre/lição/dia": { data, em } }`)
 (a interface está em `src/core/storage.ts`). A sequência nunca é salva: é calculada ao abrir o app.
 No menu, *Exportar histórico* gera `devocional-backup-AAAA-MM-DD.json`; *Restaurar backup* valida o arquivo
 e pede confirmação antes de substituir os dados.
+
+## Escola Sabatina
+
+A aba **Lição** (e o card na tela inicial) mostra a Lição da Escola Sabatina, Adultos ou Jovens, vinda da API pública
+`https://sabbath-school.adventech.io/api/v2/pt/`. Quando há internet, o app baixa o trimestre atual inteiro
+(textos e capas reduzidas) para o IndexedDB (banco `licoes`) e daí em diante lê sem rede, atualizando em segundo plano.
+Trimestres antigos são baixados quando abertos. As referências bíblicas da lição abrem o texto da Bíblia Livre do app.
+
+Marcar o estudo do dia conta para a sequência (o foguinho), do mesmo jeito que o devocional: um dos dois acende o dia,
+os dois juntos fazem um "dia completo". Os estudos entram no backup.

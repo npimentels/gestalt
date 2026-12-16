@@ -27,6 +27,11 @@ export const icons = {
   bible: svg(
     '<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3H19v16H7.5A1.5 1.5 0 0 0 6 20.5z"/><path d="M6 20.5A1.5 1.5 0 0 0 7.5 22H19v-3"/><path d="M12.5 7v7M10 9.5h5"/>',
   ),
+  // Lição (Escola Sabatina): livro aberto
+  licao: svg('<path d="M3 5.5c3-1.2 6-1 9 1 3-2 6-2.2 9-1V19c-3-1.2-6-1-9 1-3-2-6-2.2-9-1z"/><path d="M12 6.5V20"/>'),
+  archive: svg('<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>'),
+  cloudOff: svg('<path d="M7.5 18H17a4 4 0 0 0 1.3-7.8A6 6 0 0 0 7.1 8.3 4.9 4.9 0 0 0 7.5 18z"/><path d="M4 4l16 16"/>'),
+  download: svg('<path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 20h14"/>'),
   trophy: svg('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/>'),
   user: svg('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>'),
   sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>'),

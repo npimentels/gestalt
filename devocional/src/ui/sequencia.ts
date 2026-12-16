@@ -1,19 +1,20 @@
-/** Toque no foguinho: a sequência, os dias da semana e o recorde (inspirado no Duolingo). */
-import { MESES } from '../core/dates';
+/** Toque no foguinho: a sequência, os dias da semana e o recorde (inspirado no Duolingo). Conta devocional e lição. */
 import {
+  ativoNoPrazo,
   calcularSequencia,
-  contarLidos,
+  diaCompleto,
   lidoNoPrazo,
   maiorSequencia,
   semanaDe,
-  statusDoDia,
+  statusAtividade,
 } from '../core/reading';
-import { datesOfMonth } from '../core/dates';
-import { state } from '../core/state';
+import { chaveEstudo } from '../core/licao';
+import { licaoEstudada, licaoNoPrazo, state } from '../core/state';
 import { esc } from './dom';
 import { abrirFolha } from './folha';
 import { icons } from './icons';
-import { irPara } from './router';
+import { abrirDoInicio, irPara } from './router';
+import { semanaAtual } from './licao/comum';
 
 const LETRAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const NOMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -28,38 +29,94 @@ export const CHAMA_GRANDE = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <g class="chama-int"><path d="M60 108c-10 0-17-7-17-16 0-8 5-13 9-17 1 5 3 8 6 9-1-9 3-17 10-22 1 7 4 11 8 16 3 4 5 8 5 14 0 9-9 16-21 16z" fill="url(#chama-int)"/></g>
 </svg>`;
 
-function mensagem(seq: number, aceso: boolean, recorde: number): string {
-  if (!aceso && seq === 0) return 'Leia o devocional de hoje para acender a chama.';
-  if (!aceso) return 'Leia o devocional de hoje para não deixar a chama apagar!';
-  if (seq === 1) return 'A chama acendeu! Volte amanhã para começar a sequência.';
+function mensagem(seq: number, aceso: boolean, recorde: number, dev: boolean, lic: boolean): string {
+  if (!aceso && seq === 0) return 'Leia o devocional ou estude a lição de hoje para acender a chama.';
+  if (!aceso) return 'Leia o devocional ou estude a lição de hoje para não deixar a chama apagar!';
+  if (dev && lic) return seq > 1 && seq >= recorde ? 'Dia completo e novo recorde! Volte amanhã para manter a chama acesa.' : 'Dia completo! Devocional e lição em dia.';
+  if (seq === 1) return dev ? 'A chama acendeu! Estude também a lição e faça um dia completo.' : 'A chama acendeu! Leia também o devocional e faça um dia completo.';
   if (seq >= recorde) return 'Novo recorde! Volte amanhã para manter a chama acesa.';
-  return 'Você já leu hoje. Volte amanhã para manter a chama acesa.';
+  return dev ? 'Você já leu o devocional. Estude também a lição e faça um dia completo!' : 'Você já estudou a lição hoje. Leia também o devocional e faça um dia completo!';
 }
 
-export function abrirSequencia() {
+const FLAMINHA =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-2.8 1.7-4.7 3.2-6.3.3 1.6 1.1 2.7 2.2 3.2-.3-3.3 1.2-6.3 3.6-8.2.3 2.6 1.6 4.3 3 6 1.1 1.4 1.9 3 1.9 5.2C19.4 18.4 16 21 12 21z"/></svg>';
+
+let abrindo = false;
+
+export async function abrirSequencia() {
+  if (abrindo) return;
+  abrindo = true;
+  try {
+    await montarSequencia();
+  } finally {
+    abrindo = false;
+  }
+}
+
+async function montarSequencia() {
   const hoje = state.hoje;
-  const seq = calcularSequencia(state.leituras, hoje);
-  const aceso = lidoNoPrazo(hoje, state.leituras);
-  const recorde = Math.max(maiorSequencia(state.leituras), seq);
+  const prazo = licaoNoPrazo();
+  const qualquer = licaoEstudada();
+  const seq = calcularSequencia(state.leituras, hoje, prazo);
+  const aceso = ativoNoPrazo(hoje, state.leituras, prazo);
+  const recorde = Math.max(maiorSequencia(state.leituras, prazo), seq);
+  const dev = lidoNoPrazo(hoje, state.leituras);
+  const lic = prazo.has(hoje);
   const semana = semanaDe(hoje);
-  const { lidos } = contarLidos(semana, hoje, state.leituras);
-  const [y, m] = hoje.split('-').map(Number);
-  const mes = contarLidos(datesOfMonth(y, m), hoje, state.leituras);
+  const passados = semana.filter((d) => d <= hoje);
+  const devSemana = passados.filter((d) => state.leituras[d]?.lido).length;
+  const licSemana = passados.filter((d) => qualquer.has(d)).length;
+  const completos = passados.filter((d) => diaCompleto(d, state.leituras, prazo)).length;
+  const ativos = passados.filter((d) => ativoNoPrazo(d, state.leituras, prazo)).length;
+
+  // estudo de hoje (para o botão "Estudar a lição"); sem internet e sem cópia, o botão não aparece
+  // (no máximo 300 ms de espera: o foguinho tem que abrir na hora)
+  const sem = await Promise.race([
+    semanaAtual(state.edicao, hoje).catch(() => null),
+    new Promise<null>((ok) => setTimeout(() => ok(null), 300)),
+  ]);
+  const estudoHoje = sem?.hoje && !state.estudos[chaveEstudo(sem.tri.id, sem.licao.id, sem.hoje.id)] ? sem : null;
 
   const bolas = semana
     .map((d, i) => {
-      const st = statusDoDia(d, hoje, state.leituras);
+      const st = statusAtividade(d, hoje, state.leituras, prazo, qualquer);
       const ehHoje = d === hoje;
-      const cls = st === 'prazo' ? 'lido' : st === 'atrasado' ? 'atras' : st === 'futuro' ? 'futuro' : ehHoje ? 'vazio' : 'perdido';
-      const desc = st === 'prazo' ? 'lido' : st === 'atrasado' ? 'lido depois' : st === 'futuro' ? 'ainda não chegou' : 'não lido';
+      const completo = diaCompleto(d, state.leituras, prazo);
+      const cls = completo
+        ? 'duplo'
+        : st === 'prazo'
+          ? 'lido'
+          : st === 'atrasado'
+            ? 'atras'
+            : st === 'futuro'
+              ? 'futuro'
+              : ehHoje
+                ? 'vazio'
+                : 'perdido';
+      const desc = completo
+        ? 'devocional e lição'
+        : st === 'prazo'
+          ? 'estudou no dia'
+          : st === 'atrasado'
+            ? 'estudou depois'
+            : st === 'futuro'
+              ? 'ainda não chegou'
+              : 'sem estudo';
       return `<div class="sem-dia" style="--i:${i}">
         <b class="${ehHoje ? 'hoje' : ''}">${LETRAS[i]}</b>
         <span class="bola ${cls}${ehHoje ? ' hoje' : ''}" role="img" aria-label="${NOMES[i]}${ehHoje ? ' (hoje)' : ''}: ${desc}">${
-          st === 'prazo' || st === 'atrasado' ? icons.check : ''
+          completo ? FLAMINHA : st === 'prazo' || st === 'atrasado' ? icons.check : ''
         }</span>
       </div>`;
     })
     .join('');
+
+  const botoes: string[] = [];
+  if (!dev) botoes.push(`<button type="button" class="btn btn-primary btn-block" data-ler-hoje>Ler o devocional de hoje ${icons.arrowRight}</button>`);
+  if (!lic && estudoHoje)
+    botoes.push(`<button type="button" class="btn ${dev ? 'btn-primary' : 'btn-secondary'} btn-block" data-estudar-hoje>Estudar a lição de hoje ${dev ? icons.arrowRight : ''}</button>`);
+  if (!botoes.length) botoes.push('<button type="button" class="btn btn-primary btn-block" data-folha-fechar>Continuar</button>');
+  else if (!aceso) botoes.push('<button type="button" class="btn btn-ghost btn-block" data-folha-fechar>Agora não</button>');
 
   abrirFolha({
     rotulo: 'Sua sequência',
@@ -68,26 +125,28 @@ export function abrirSequencia() {
         <div class="chama-g">${CHAMA_GRANDE}</div>
         <div class="seq-n">${seq}</div>
         <p class="seq-l">${seq === 1 ? 'dia seguido' : 'dias seguidos'}${aceso && seq > 0 ? '!' : ''}</p>
-        <p class="seq-msg">${esc(mensagem(seq, aceso, recorde))}</p>
+        <p class="seq-msg">${esc(mensagem(seq, aceso, recorde, dev, lic))}</p>
       </div>
       <div class="semana">
         <div class="semana-dias">${bolas}</div>
-        <div class="semana-rodape"><span>Esta semana</span><strong>${lidos} ${lidos === 1 ? 'dia lido' : 'dias lidos'}</strong></div>
+        <div class="semana-rodape"><span>Esta semana</span><strong>${
+          completos ? `${completos} ${completos === 1 ? 'dia completo' : 'dias completos'}` : `${ativos} ${ativos === 1 ? 'dia aceso' : 'dias acesos'}`
+        }</strong></div>
+        <div class="seq-leg" aria-hidden="true"><span><i></i>Devocional ou lição</span><span><i class="d"></i>Os dois: dia completo</span></div>
       </div>
       <div class="seq-stats">
-        <div class="seq-stat"><span class="ic">${icons.trophy}</span><div><strong>${recorde} ${recorde === 1 ? 'dia' : 'dias'}</strong><small>seu recorde</small></div></div>
-        <div class="seq-stat"><span class="ic">${icons.history}</span><div><strong>${mes.lidos} de ${mes.passados}</strong><small>em ${MESES[m - 1]}</small></div></div>
+        <div class="seq-stat"><span class="ic">${icons.book}</span><div><strong>${devSemana} de ${passados.length}</strong><small>devocionais na semana</small></div></div>
+        <div class="seq-stat"><span class="ic">${icons.licao}</span><div><strong>${licSemana} de ${passados.length}</strong><small>dias de lição na semana</small></div></div>
       </div>
-      ${
-        aceso
-          ? '<button type="button" class="btn btn-primary btn-block" data-folha-fechar>Continuar</button>'
-          : `<button type="button" class="btn btn-primary btn-block" data-ler-hoje>Ler o devocional de hoje ${icons.arrowRight}</button>
-             <button type="button" class="btn btn-ghost btn-block" data-folha-fechar>Agora não</button>`
-      }`,
+      <p class="seq-recorde">${icons.trophy}<span>Seu recorde: <b>${recorde} ${recorde === 1 ? 'dia' : 'dias'}</b></span></p>
+      ${botoes.join('')}`,
     aoClicar(t, f) {
       if (t.closest('[data-ler-hoje]')) {
         f.fechar();
         irPara({ nome: 'ler', data: state.hoje });
+      } else if (t.closest('[data-estudar-hoje]') && estudoHoje?.hoje) {
+        f.fechar();
+        abrirDoInicio({ nome: 'estudo', q: estudoHoje.tri.id, l: estudoHoje.licao.id, d: estudoHoje.hoje.id });
       }
     },
   });

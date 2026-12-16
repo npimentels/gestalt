@@ -13,7 +13,16 @@ import {
 } from './biblia';
 import { definirImportados } from './content';
 import { conteudoValido, mesclarConteudo, type Conteudo } from './pacote';
-import { marcarLido, PUBLICOS, type Leituras, type Publico } from './reading';
+import { marcarLido, PUBLICOS_ATIVOS, type Leituras, type Publico } from './reading';
+import {
+  diasEstudados,
+  diasEstudadosNoPrazo,
+  EDICOES,
+  estudosValidos,
+  marcarEstudo,
+  type Edicao,
+  type Estudos,
+} from './licao';
 
 export type Tema = 'claro' | 'escuro' | 'auto';
 
@@ -35,6 +44,9 @@ export interface AppState {
   nome: string;
   /** Já perguntou o nome uma vez (não pergunta de novo ao abrir) */
   nomePerguntado: boolean;
+  /** Escola Sabatina: edição escolhida e dias estudados */
+  edicao: Edicao;
+  estudos: Estudos;
 }
 
 export const state: AppState = {
@@ -49,7 +61,22 @@ export const state: AppState = {
   importados: {},
   nome: '',
   nomePerguntado: false,
+  edicao: 'adultos',
+  estudos: {},
 };
+
+// Conjuntos de datas derivados dos estudos (recalculados só quando os estudos mudam).
+let cacheEstudos: { de: Estudos; prazo: Set<ISODate>; todos: Set<ISODate> } | null = null;
+function derivados() {
+  if (cacheEstudos?.de !== state.estudos) {
+    cacheEstudos = { de: state.estudos, prazo: diasEstudadosNoPrazo(state.estudos), todos: diasEstudados(state.estudos) };
+  }
+  return cacheEstudos;
+}
+/** Datas em que a lição foi estudada no próprio dia (contam para o foguinho). */
+export const licaoNoPrazo = () => derivados().prazo;
+/** Datas com lição estudada (no dia ou depois). */
+export const licaoEstudada = () => derivados().todos;
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -61,7 +88,7 @@ const emit = () => listeners.forEach((fn) => fn());
 
 export async function carregarEstado(): Promise<void> {
   const s = getStore();
-  const [leituras, favoritos, publico, tema, tamanho, grifos, pos, importados, nome, perguntado] = await Promise.all([
+  const [leituras, favoritos, publico, tema, tamanho, grifos, pos, importados, nome, perguntado, estudos, edicao] = await Promise.all([
     s.get<Leituras>(KEYS.leituras),
     s.get<ISODate[]>(KEYS.favoritos),
     s.get<Publico>(KEYS.audience),
@@ -72,6 +99,8 @@ export async function carregarEstado(): Promise<void> {
     s.get<Conteudo>(KEYS.importados),
     s.get<string>(KEYS.nome),
     s.get<boolean>(KEYS.nomePerguntado),
+    s.get<Estudos>(KEYS.licaoEstudos),
+    s.get<Edicao>(KEYS.licaoEdicao),
   ]);
   state.nome = limparNome(nome);
   state.nomePerguntado = perguntado === true || !!state.nome;
@@ -82,7 +111,10 @@ export async function carregarEstado(): Promise<void> {
   state.tamanhoTexto = nivelValido(tamanho);
   state.leituras = leituras && typeof leituras === 'object' ? leituras : {};
   state.favoritos = Array.isArray(favoritos) ? favoritos : [];
-  state.publico = publico && PUBLICOS.includes(publico) ? publico : 'adulto';
+  // "Mulher" saiu do app: quem estava nele passa para Adulto
+  state.publico = publico && PUBLICOS_ATIVOS.includes(publico) ? publico : 'adulto';
+  state.estudos = estudosValidos(estudos);
+  state.edicao = edicao && EDICOES.includes(edicao) ? edicao : state.publico === 'jovem' ? 'jovens' : 'adultos';
   state.tema = tema === 'claro' || tema === 'escuro' || tema === 'auto' ? tema : 'auto';
   state.hoje = todayISO();
 }
@@ -100,6 +132,24 @@ export async function setNome(nome: string) {
   await getStore().set(KEYS.nome, state.nome);
   await getStore().set(KEYS.nomePerguntado, true);
   emit();
+}
+
+export async function setEdicao(e: Edicao) {
+  if (state.edicao === e) return;
+  state.edicao = e;
+  await getStore().set(KEYS.licaoEdicao, e);
+  emit();
+}
+
+/** Marca um dia da lição como estudado (a data de estudo é a de hoje, pelo relógio real). */
+export async function registrarEstudo(chave: string, data: ISODate): Promise<boolean> {
+  state.hoje = todayISO();
+  const novo = marcarEstudo(state.estudos, chave, data, state.hoje);
+  if (novo === state.estudos) return false;
+  state.estudos = novo;
+  await getStore().set(KEYS.licaoEstudos, novo);
+  emit();
+  return true;
 }
 
 export async function setTema(t: Tema) {
@@ -161,14 +211,16 @@ export async function alternarFavorito(data: ISODate): Promise<boolean> {
  * Substitui leituras e favoritos (restauração de backup).
  * Grifos só são substituídos se vierem no backup (backups antigos não têm).
  */
-export async function substituirDados(leituras: Leituras, favoritos: ISODate[], grifos?: Grifos) {
+export async function substituirDados(leituras: Leituras, favoritos: ISODate[], grifos?: Grifos, estudos?: Estudos) {
   const s = getStore();
   await s.set(KEYS.leituras, leituras);
   await s.set(KEYS.favoritos, favoritos);
   if (grifos) await s.set(KEYS.grifos, grifos);
+  if (estudos) await s.set(KEYS.licaoEstudos, estudos);
   state.leituras = leituras;
   state.favoritos = favoritos;
   if (grifos) state.grifos = grifos;
+  if (estudos) state.estudos = estudos;
   emit();
 }
 

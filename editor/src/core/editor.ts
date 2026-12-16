@@ -7,7 +7,7 @@
  * fechar o app no meio não perde nada (ao abrir de novo, a fila continua).
  */
 import { montarPacote, type Conteudo } from '../../../devocional/src/core/pacote';
-import { PUBLICOS } from '../../../devocional/src/core/reading';
+import { PUBLICOS, PUBLICOS_ATIVOS } from '../../../devocional/src/core/reading';
 import { apagarFoto, armazem, lerFotoBase64, salvarFoto, type Config } from './armazem';
 import { CATEGORIAS_PADRAO } from './esquema';
 import { ErroLeitura, lerFoto, type Uso } from './ia';
@@ -54,7 +54,7 @@ export async function carregar() {
   ]);
   estado.config = {
     chave: config.chave ?? '',
-    publico: PUBLICOS.includes(config.publico) ? config.publico : 'adulto',
+    publico: PUBLICOS_ATIVOS.includes(config.publico) ? config.publico : 'adulto',
     token: config.token ?? '',
     gist: config.gist ?? '',
   };

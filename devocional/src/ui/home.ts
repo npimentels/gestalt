@@ -1,8 +1,8 @@
 import { formatDiaMes, weekday, type ISODate } from '../core/dates';
 import { carregarLivro, citar, devocionalDoDia, type Devocional } from '../core/content';
-import { calcularSequencia, lidoNoPrazo, PUBLICOS, PUBLICO_LABEL, STATUS_LABEL, statusDoDia } from '../core/reading';
+import { ativoNoPrazo, calcularSequencia, PUBLICOS_ATIVOS, PUBLICO_LABEL, STATUS_LABEL, statusAtividade } from '../core/reading';
 import { saudacao } from '../core/saudacao';
-import { alternarFavorito, isFavorito, setPublico, state, subscribe } from '../core/state';
+import { alternarFavorito, isFavorito, licaoEstudada, licaoNoPrazo, setPublico, state, subscribe } from '../core/state';
 import { capitalize as capitalizar, esc, html, reducedMotion, replayClass } from './dom';
 import { mostrarBalao } from './feedback';
 import { icons } from './icons';
@@ -12,6 +12,8 @@ import type { View } from './view';
 import { jornadaHTML, mesDe, mudarMes, type MesVisto } from './jornada';
 import { abrirNome } from './nome';
 import { abrirSequencia } from './sequencia';
+import { abrirCardLicao, atualizarCardLicao, cardLicaoInicial } from './licao/card';
+import { aoChegarNovidade, aoMudarDownload, andamentoDownload } from './licao/sincronizar';
 
 // Pergunta o nome só uma vez por abertura do app (e só se nunca perguntou).
 let nomeJaPedido = false;
@@ -56,6 +58,8 @@ export const homeView: View = {
     let leiturasRender = state.leituras;
     let importadosRender = state.importados;
     let nomeRender = state.nome;
+    let estudosRender = state.estudos;
+    let edicaoRender = state.edicao;
     let mesVisto: MesVisto = mesDe(state.hoje);
 
     const render = async (animar: boolean) => {
@@ -65,6 +69,8 @@ export const homeView: View = {
       leiturasRender = state.leituras;
       importadosRender = state.importados;
       nomeRender = state.nome;
+      estudosRender = state.estudos;
+      edicaoRender = state.edicao;
       if (mesVisto.ano * 12 + mesVisto.mes > mesDe(hoje).ano * 12 + mesDe(hoje).mes) mesVisto = mesDe(hoje);
       const [livro, painel] = await Promise.all([
         carregarLivro(state.publico),
@@ -72,8 +78,8 @@ export const homeView: View = {
       ]);
       if (!ativo) return;
       const dev = devocionalDoDia(livro, hoje);
-      const seq = calcularSequencia(state.leituras, hoje);
-      const aceso = lidoNoPrazo(hoje, state.leituras);
+      const seq = calcularSequencia(state.leituras, hoje, licaoNoPrazo());
+      const aceso = ativoNoPrazo(hoje, state.leituras, licaoNoPrazo());
       const acendeu =
         aceso && !(foguinhoAceso && foguinhoAceso.dia === hoje && foguinhoAceso.aceso);
       foguinhoAceso = { dia: hoje, aceso };
@@ -86,13 +92,13 @@ export const homeView: View = {
               <h1 class="greet" data-greet>${saudacaoHTML()}</h1>
             </div>
             <button type="button" class="streak ${aceso ? 'lit' : ''}" data-streak
-              aria-label="Sequência de ${seq} ${seq === 1 ? 'dia lido' : 'dias lidos'}">
+              aria-label="Sequência de ${seq} ${seq === 1 ? 'dia seguido' : 'dias seguidos'}">
               <span class="flame">${icons.flame}</span><span class="streak-n">${seq}</span>
             </button>
           </header>
 
           <div class="pills" role="tablist" aria-label="Público">
-            ${PUBLICOS.map(
+            ${PUBLICOS_ATIVOS.map(
               (p) => `<button type="button" role="tab" class="pill ${p === state.publico ? 'active' : ''}"
                 aria-selected="${p === state.publico}" data-publico="${p}">${PUBLICO_LABEL[p]}</button>`,
             ).join('')}
@@ -100,11 +106,15 @@ export const homeView: View = {
 
           <article class="card dev-card" data-card>${cardHTML(dev, hoje)}</article>
 
+          ${cardLicaoInicial()}
+
           ${versiculoDoDiaHTML(painel.vdia)}
           ${continuarBibliaHTML(painel.pos, hoje)}
 
           <section class="card journey" aria-label="Sua jornada" data-jornada>${jornadaHTML(hoje, mesVisto, animar)}</section>
         </section>`;
+
+      void atualizarCardLicao(el, () => ativo);
 
       if (!state.nomePerguntado && !nomeJaPedido) {
         nomeJaPedido = true;
@@ -154,6 +164,11 @@ export const homeView: View = {
         if (on) replayClass(fav, 'bounce');
         return;
       }
+      const es = t.closest<HTMLElement>('[data-es]');
+      if (es && !es.classList.contains('es-carregando')) {
+        abrirCardLicao(es.dataset.es ?? '');
+        return;
+      }
       if (t.closest('[data-ler]')) {
         irPara({ nome: 'ler', data: state.hoje });
         return;
@@ -181,7 +196,7 @@ export const homeView: View = {
       const dia = t.closest<HTMLElement>('[data-dia]');
       if (dia) {
         const d = dia.dataset.dia!;
-        const st = statusDoDia(d, state.hoje, state.leituras);
+        const st = statusAtividade(d, state.hoje, state.leituras, licaoNoPrazo(), licaoEstudada());
         if (st === 'futuro') return mostrarBalao(dia, 'Ainda não chegou');
         // o devocional de dias passados abre só dentro do mês atual (como no Histórico)
         if (d.slice(0, 7) !== state.hoje.slice(0, 7)) return mostrarBalao(dia, STATUS_LABEL[st]);
@@ -196,7 +211,11 @@ export const homeView: View = {
     const unsub = subscribe(() => {
       if (state.hoje !== hojeRender) void render(true);
       // leituras substituídas (restauração de backup): redesenha sem animar
-      else if (state.leituras !== leiturasRender || state.importados !== importadosRender) void render(false);
+      else if (state.leituras !== leiturasRender || state.importados !== importadosRender || state.estudos !== estudosRender) void render(false);
+      else if (state.edicao !== edicaoRender) {
+        edicaoRender = state.edicao;
+        void atualizarCardLicao(el, () => ativo);
+      }
       else if (state.nome !== nomeRender) {
         nomeRender = state.nome;
         const g = el.querySelector('[data-greet]');
@@ -206,6 +225,15 @@ export const homeView: View = {
     });
 
     void render(true);
+
+    // o trimestre terminou de baixar (ou chegou novidade): o card pode mudar
+    let baixava = andamentoDownload().baixando;
+    const unsubD = aoMudarDownload(() => {
+      const agora = andamentoDownload().baixando;
+      if (baixava && !agora) void atualizarCardLicao(el, () => ativo);
+      baixava = agora;
+    });
+    const unsubN = aoChegarNovidade(() => void atualizarCardLicao(el, () => ativo));
 
     // a saudação acompanha a hora (ex.: app aberto de manhã e retomado à tarde)
     const onVis = () => {
@@ -218,6 +246,8 @@ export const homeView: View = {
       ativo = false;
       document.removeEventListener('visibilitychange', onVis);
       unsub();
+      unsubD();
+      unsubN();
       el.onclick = null;
     };
   },

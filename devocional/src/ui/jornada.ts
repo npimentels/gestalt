@@ -1,7 +1,7 @@
-/** "Sua jornada": calendário do mês com os dias lidos, sequência, total do mês e recorde. */
+/** "Sua jornada": calendário do mês com os dias de estudo (devocional e lição), sequência, total do mês e recorde. */
 import { datesOfMonth, fromISO, MESES, type ISODate } from '../core/dates';
-import { calcularSequencia, contarLidos, maiorSequencia, STATUS_LABEL, statusDoDia, type StatusDia } from '../core/reading';
-import { state } from '../core/state';
+import { calcularSequencia, contarLidos, diaCompleto, maiorSequencia, STATUS_LABEL, statusAtividade, type StatusDia } from '../core/reading';
+import { licaoEstudada, licaoNoPrazo, state } from '../core/state';
 import { icons } from './icons';
 
 export interface MesVisto {
@@ -16,7 +16,7 @@ const deChave = (k: number): MesVisto => ({ ano: Math.floor(k / 12), mes: (k % 1
 /** Mês da primeira leitura (limite para voltar no calendário); no máximo 24 meses atrás. */
 export function primeiroMes(hoje: ISODate): MesVisto {
   const atual = chave(mesDe(hoje));
-  const dias = Object.keys(state.leituras).filter((d) => state.leituras[d]?.lido).sort();
+  const dias = [...Object.keys(state.leituras).filter((d) => state.leituras[d]?.lido), ...licaoEstudada()].sort();
   const k = dias.length ? chave(mesDe(dias[0])) : atual;
   return deChave(Math.max(Math.min(k, atual), atual - 24));
 }
@@ -30,7 +30,8 @@ const lidoNoDia = (st: StatusDia) => st === 'prazo';
 
 export function jornadaHTML(hoje: ISODate, visto: MesVisto, animar = true): string {
   const dias = datesOfMonth(visto.ano, visto.mes);
-  const sts = dias.map((d) => statusDoDia(d, hoje, state.leituras));
+  const prazo = licaoNoPrazo();
+  const sts = dias.map((d) => statusAtividade(d, hoje, state.leituras, prazo, licaoEstudada()));
   const offset = fromISO(dias[0]).getDay();
   const cel: string[] = Array.from({ length: offset }, () => '<span class="jn-d vazio" aria-hidden="true"></span>');
   dias.forEach((d, i) => {
@@ -40,15 +41,16 @@ export function jornadaHTML(hoje: ISODate, visto: MesVisto, animar = true): stri
     const prox = i < dias.length - 1 && col !== 6 && lidoNoDia(sts[i + 1]);
     const faixa = lidoNoDia(st) && (ant || prox) ? ` faixa${ant ? '' : ' ini'}${prox ? '' : ' fim'}` : '';
     const n = i + 1;
-    const rotulo = `${n} de ${MESES[visto.mes - 1]}: ${st === 'futuro' ? 'ainda não chegou' : STATUS_LABEL[st]}`;
+    const completo = diaCompleto(d, state.leituras, prazo);
+    const rotulo = `${n} de ${MESES[visto.mes - 1]}: ${st === 'futuro' ? 'ainda não chegou' : completo ? 'dia completo' : STATUS_LABEL[st]}`;
     cel.push(
-      `<button type="button" class="jn-d ${st}${faixa}${d === hoje ? ' hoje' : ''}" data-dia="${d}" style="--i:${i}" aria-label="${rotulo}"><span>${n}</span></button>`,
+      `<button type="button" class="jn-d ${st}${faixa}${completo ? ' completo' : ''}${d === hoje ? ' hoje' : ''}" data-dia="${d}" style="--i:${i}" aria-label="${rotulo}"><span>${n}</span></button>`,
     );
   });
 
-  const seq = calcularSequencia(state.leituras, hoje);
-  const recorde = Math.max(maiorSequencia(state.leituras), seq);
-  const { lidos, passados } = contarLidos(dias, hoje, state.leituras);
+  const seq = calcularSequencia(state.leituras, hoje, prazo);
+  const recorde = Math.max(maiorSequencia(state.leituras, prazo), seq);
+  const { lidos, passados } = contarLidos(dias, hoje, state.leituras, licaoEstudada());
   const primeiro = chave(visto) <= chave(primeiroMes(hoje));
   const ultimo = chave(visto) >= chave(mesDe(hoje));
   const anoTxt = visto.ano !== mesDe(hoje).ano ? ` ${visto.ano}` : '';
@@ -70,6 +72,6 @@ export function jornadaHTML(hoje: ISODate, visto: MesVisto, animar = true): stri
     <div class="jn-sem" aria-hidden="true"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
     <div class="jn-grade${animar ? ' anima' : ''}">${cel.join('')}</div>
     <div class="jn-leg" aria-hidden="true">
-      <span><i class="l1"></i>Lido no dia</span><span><i class="l2"></i>Lido depois</span><span><i class="l3"></i>Não lido</span>
+      <span><i class="l1"></i>No dia</span><span><i class="l4"></i>Dia completo</span><span><i class="l2"></i>Depois</span><span><i class="l3"></i>Não lido</span>
     </div>`;
 }

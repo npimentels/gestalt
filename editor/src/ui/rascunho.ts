@@ -1,5 +1,5 @@
 /** Revisão de um devocional: foto ao lado (em tela cheia), dúvidas da leitura e todos os campos. */
-import { PUBLICO_LABEL, PUBLICOS } from '../../../devocional/src/core/reading';
+import { PUBLICO_LABEL, PUBLICOS_ATIVOS } from '../../../devocional/src/core/reading';
 import { esc } from '../../../devocional/src/ui/dom';
 import { confirmar, toast } from '../../../devocional/src/ui/feedback';
 import { urlDaFoto } from '../core/armazem';
@@ -76,7 +76,7 @@ export function rascunhoView(el: HTMLElement, id: string) {
       <div class="campo">
         <span class="campo-l">Público</span>
         <div class="segmented" role="group" aria-label="Público">
-          ${PUBLICOS.map((p) => `<button type="button" data-publico="${p}" class="${r.publico === p ? 'active' : ''}" aria-pressed="${r.publico === p}">${PUBLICO_LABEL[p]}</button>`).join('')}
+          ${PUBLICOS_ATIVOS.map((p) => `<button type="button" data-publico="${p}" class="${r.publico === p ? 'active' : ''}" aria-pressed="${r.publico === p}">${PUBLICO_LABEL[p]}</button>`).join('')}
         </div>
       </div>
 
