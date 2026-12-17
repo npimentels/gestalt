@@ -94,6 +94,12 @@ controle em `cpb_meta`, e seguem a mesma limpeza de meses. Erros (sem internet, 
 não apagam nada: o app guarda o que já conseguiu e tenta de novo depois. No menu, *Devocionais da CPB* mostra o
 livro, quando conferiu e permite buscar na hora. Os textos são da CPB (todos os direitos reservados): uso pessoal.
 
+O certificado do site da CPB vem da raiz *GlobalSign Root R46*, que o Android 13 e anteriores não trazem: sem ela a
+conexão era recusada. O app leva essa raiz (e a E46) em `android/app/src/main/res/raw/` e só a usa para `cpb.com.br`
+(`res/xml/network_security_config.xml`). Falhas são explicadas pelo motivo real (`motivoDaFalha`): só falta de rede
+aparece como "sem internet"; certificado recusado, demora do site e outros erros têm mensagem própria, mostrada no
+card de hoje e ao tocar em *Devocionais da CPB*.
+
 ## Android (APK)
 
 Requisitos: **Node 24+** (a CLI do Capacitor 9 exige) e Android Studio (que já traz SDK e JDK).

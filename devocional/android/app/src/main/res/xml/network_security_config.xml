@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  O site da CPB (mais.cpb.com.br) usa um certificado da raiz GlobalSign Root R46, que o Android 13 e anteriores
+  não trazem de fábrica: lá a conexão era recusada e o app dizia "sem internet". Estas raízes oficiais da
+  GlobalSign (as mesmas do Chrome e do Firefox) passam a valer só para os sites da CPB; o resto do app segue
+  com as raízes do sistema, sem mudança.
+-->
+<network-security-config>
+    <domain-config>
+        <domain includeSubdomains="true">cpb.com.br</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/globalsign_root_r46" />
+            <certificates src="@raw/globalsign_root_e46" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

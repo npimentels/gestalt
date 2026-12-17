@@ -109,7 +109,7 @@ function sincronizar() {
   const meta = state.cpbMeta[state.publico === 'jovem' ? 'jovem' : 'adulto'];
   raiz.querySelector('[data-cpb-sub]')!.textContent = [
     meta?.livro,
-    meta?.erro && meta.dia === state.hoje ? 'sem conexão na última vez' : quandoConferiuCpb(),
+    meta?.erro && meta.dia === state.hoje ? 'não conseguiu baixar · toque para tentar' : quandoConferiuCpb(),
   ]
     .filter(Boolean)
     .join(' · ');

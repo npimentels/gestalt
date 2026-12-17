@@ -1,5 +1,6 @@
 import { formatDiaMes, weekday, type ISODate } from '../core/dates';
 import { carregarLivro, citar, devocionalDoDia, type Devocional } from '../core/content';
+import { avisoCpb } from '../core/cpb-sync';
 import { ativoNoPrazo, calcularSequencia, PUBLICOS_ATIVOS, PUBLICO_LABEL, STATUS_LABEL, statusAtividade } from '../core/reading';
 import { saudacao } from '../core/saudacao';
 import { alternarFavorito, isFavorito, licaoEstudada, licaoNoPrazo, setPublico, state, subscribe } from '../core/state';
@@ -32,7 +33,7 @@ function cardHTML(dev: Devocional | null, data: ISODate): string {
       <div class="empty">
         <div class="empty-icon">${icons.book}</div>
         <p class="empty-title">Ainda não há devocional cadastrado para este dia</p>
-        <p class="empty-sub">Com internet, ele chega sozinho do site da CPB.</p>
+        <p class="empty-sub">${esc(avisoCpb() ?? 'Com internet, ele chega sozinho do site da CPB.')}</p>
       </div>`;
   }
   const fav = isFavorito(data);
@@ -58,6 +59,7 @@ export const homeView: View = {
     let leiturasRender = state.leituras;
     let importadosRender = state.importados;
     let cpbRender = state.cpb;
+    let cpbMetaRender = state.cpbMeta;
     let nomeRender = state.nome;
     let estudosRender = state.estudos;
     let edicaoRender = state.edicao;
@@ -70,6 +72,7 @@ export const homeView: View = {
       leiturasRender = state.leituras;
       importadosRender = state.importados;
       cpbRender = state.cpb;
+      cpbMetaRender = state.cpbMeta;
       nomeRender = state.nome;
       estudosRender = state.estudos;
       edicaoRender = state.edicao;
@@ -213,7 +216,7 @@ export const homeView: View = {
     const unsub = subscribe(() => {
       if (state.hoje !== hojeRender) void render(true);
       // leituras substituídas (restauração de backup): redesenha sem animar
-      else if (state.leituras !== leiturasRender || state.importados !== importadosRender || state.cpb !== cpbRender || state.estudos !== estudosRender) void render(false);
+      else if (state.leituras !== leiturasRender || state.importados !== importadosRender || state.cpb !== cpbRender || state.cpbMeta !== cpbMetaRender || state.estudos !== estudosRender) void render(false);
       else if (state.edicao !== edicaoRender) {
         edicaoRender = state.edicao;
         void atualizarCardLicao(el, () => ativo);

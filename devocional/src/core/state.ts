@@ -182,7 +182,7 @@ export async function salvarCpb(publico: PublicoCpb, novos: Livro, meta: MetaPub
   const s = getStore();
   state.cpbMeta = { ...state.cpbMeta, [publico]: meta };
   await s.set(KEYS.cpbMeta, state.cpbMeta);
-  if (!Object.keys(novos).length) return;
+  if (!Object.keys(novos).length) return emit();
   const junto = mesclarConteudo(state.cpb, { [publico]: novos });
   const c = podarConteudo(junto, state.hoje).conteudo;
   state.cpb = c;

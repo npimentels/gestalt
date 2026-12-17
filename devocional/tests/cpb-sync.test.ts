@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { sincronizarCpb, type Buscar } from '../src/core/cpb-sync';
+import { avisoCpb, motivoDaFalha, sincronizarCpb, type Buscar } from '../src/core/cpb-sync';
 import { carregarLivro, origemDoDia } from '../src/core/content';
 import { MESES, DIAS_SEMANA } from '../src/core/dates';
 import { MemoryStore, setStore, getStore, KEYS } from '../src/core/storage';
@@ -141,6 +141,29 @@ describe('download dos devocionais da CPB', () => {
       throw new Error('offline');
     };
     expect(await sincronizarCpb(true, semRede, 0)).toMatchObject({ ok: false, erro: expect.stringContaining('internet') });
+  });
+
+  it('certificado recusado não vira "sem internet" e o aviso aparece para hoje', async () => {
+    // como o CapacitorHttp rejeita no Android: code = nome da exceção Java
+    const ssl = Object.assign(new Error('java.security.cert.CertPathValidatorException: Trust anchor for certification path not found.'), {
+      code: 'SSLHandshakeException',
+    });
+    const r = await sincronizarCpb(true, async () => {
+      throw ssl;
+    }, 0);
+    expect(r).toMatchObject({ ok: false, erro: expect.stringContaining('conexão segura') });
+    expect(r && !r.ok && r.erro).not.toContain('internet');
+    expect(avisoCpb()).toContain('conexão segura');
+  });
+
+  it('motivoDaFalha separa sem internet, demora e outros erros', () => {
+    const nativo = (code: string, message = '') => Object.assign(new Error(message), { code });
+    expect(motivoDaFalha(nativo('UnknownHostException', 'Unable to resolve host "mais.cpb.com.br"'))).toContain('Sem internet');
+    expect(motivoDaFalha(nativo('ConnectException'))).toContain('Sem internet');
+    expect(motivoDaFalha(new TypeError('Failed to fetch'))).toContain('Sem internet');
+    expect(motivoDaFalha(nativo('SocketTimeoutException', 'timeout'))).toContain('demorou');
+    expect(motivoDaFalha(nativo('SSLHandshakeException'))).toContain('conexão segura');
+    expect(motivoDaFalha(nativo('IllegalStateException', 'algo'))).toBe('Não deu para acessar o site da CPB (IllegalStateException).');
   });
 
   it('site mudou de formato: avisa e não quebra', async () => {

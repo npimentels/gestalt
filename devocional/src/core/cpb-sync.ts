@@ -60,6 +60,33 @@ const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 class ErroCpb extends Error {}
 
+const SEM_INTERNET = 'Sem internet agora. Os devocionais da CPB chegam na próxima vez.';
+
+/**
+ * Diz o que de fato deu errado num acesso ao site. No celular, `code` é o nome da exceção do Android
+ * (SSLHandshakeException, UnknownHostException...). Só falha de rede de verdade vira "sem internet":
+ * um certificado recusado, por exemplo, não pode se passar por falta de conexão.
+ */
+export function motivoDaFalha(e: unknown): string {
+  const code = String((e as { code?: unknown } | null)?.code ?? '');
+  const msg = String((e as { message?: unknown } | null)?.message ?? '');
+  const tudo = `${code} ${msg}`;
+  if (/SSL|Certificate|CertPath|Trust ?anchor|handshake/i.test(tudo))
+    return 'O celular recusou a conexão segura com o site da CPB. Confira se a data e a hora do celular estão certas.';
+  if (/Timeout|timed out/i.test(tudo)) return 'O site da CPB demorou demais para responder. O app tenta de novo depois.';
+  if (!tudo.trim() || /UnknownHost|Unable to resolve|ConnectException|NoRouteToHost|Network ?Error|Failed to fetch|Load failed|offline/i.test(tudo))
+    return SEM_INTERNET;
+  return `Não deu para acessar o site da CPB (${(code || msg).slice(0, 60)}).`;
+}
+
+/** Motivo da falha de hoje no público atual (para as telas sem o devocional do dia), ou null. */
+export function avisoCpb(): string | null {
+  const p = state.publico;
+  if (p !== 'adulto' && p !== 'jovem') return null;
+  const meta = state.cpbMeta[p];
+  return meta?.erro && meta.dia === state.hoje ? meta.erro : null;
+}
+
 /**
  * Confere o site da CPB. `forcar` ignora o intervalo mínimo (botão do menu).
  * Retorna null quando não havia o que fazer agora.
@@ -90,8 +117,8 @@ async function conferir(publico: PublicoCpb, buscar: Buscar, pausa: number): Pro
     let r: { status: number; texto: string };
     try {
       r = await buscar(url);
-    } catch {
-      throw new ErroCpb('Sem internet agora. Os devocionais da CPB chegam na próxima vez.');
+    } catch (e) {
+      throw new ErroCpb(motivoDaFalha(e));
     }
     if (r.status === 404) return null;
     if (r.status < 200 || r.status >= 300) throw new ErroCpb(`O site da CPB não respondeu direito (${r.status}).`);

@@ -1,5 +1,6 @@
 import { datesOfMonth, formatDiaMes, fromISO, MESES, weekday, weekdayShort, type ISODate } from '../core/dates';
 import { carregarLivro, devocionalDoDia, type Devocional, type Livro } from '../core/content';
+import { avisoCpb } from '../core/cpb-sync';
 import type { AnotacoesDia } from '../core/licao-notas';
 import { PUBLICO_LABEL, statusDoDia } from '../core/reading';
 import { isFavorito, state, subscribe } from '../core/state';
@@ -64,7 +65,7 @@ function cartaoHoje(dev: Devocional | null, hoje: ISODate, lido: boolean): strin
       <div class="dv-hoje card is-vazio">
         <p class="dv-k">${esc(kicker)}</p>
         <p class="dv-t">O devocional de hoje ainda não chegou</p>
-        <p class="dv-m">Com internet, ele chega sozinho do site da CPB (ou do editor).</p>
+        <p class="dv-m">${esc(avisoCpb() ?? 'Com internet, ele chega sozinho do site da CPB (ou do editor).')}</p>
       </div>`;
   }
   return html`
@@ -135,7 +136,7 @@ export function devocionaisView(): View {
       let dados: unknown[] = [];
       let dias: Dia[] = [];
 
-      const instantaneo = () => [state.hoje, state.publico, state.leituras, state.favoritos, state.importados, state.cpb, state.anotacoesDev];
+      const instantaneo = () => [state.hoje, state.publico, state.leituras, state.favoritos, state.importados, state.cpb, state.cpbMeta, state.anotacoesDev];
 
       const listaHTML = () => {
         const hoje = state.hoje;
