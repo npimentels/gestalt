@@ -50,7 +50,7 @@
   --safe-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
 
   --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-read: 'Literata', Georgia, 'Times New Roman', serif;
+  --font-read: 'Noto Serif', Georgia, 'Times New Roman', serif;
 
   color-scheme: light;
 }
@@ -717,11 +717,12 @@ svg {
 
 .reading p {
   font-family: var(--font-read);
-  font-size: calc(18px * var(--read-scale));
+  font-size: calc(19px * var(--read-scale));
   line-height: 1.9;
-  margin-bottom: 1em;
-  hyphens: auto;
-  -webkit-hyphens: auto;
+  margin-bottom: 1.3em;
+  /* sem quebrar palavras no fim da linha: o olho não tropeça em "extra-ordinário" */
+  hyphens: manual;
+  -webkit-hyphens: manual;
   text-wrap: pretty;
 }
 
@@ -1234,11 +1235,11 @@ body:has(.reader) #app {
 /* versículos corridos dentro de parágrafos */
 .bible-text .par {
   font-family: var(--font-read);
-  font-size: calc(18px * var(--read-scale));
+  font-size: calc(19px * var(--read-scale));
   line-height: 1.9;
-  margin: 0 0 1em;
-  hyphens: auto;
-  -webkit-hyphens: auto;
+  margin: 0 0 1.3em;
+  hyphens: manual;
+  -webkit-hyphens: manual;
   text-wrap: pretty;
   -webkit-user-select: none;
   user-select: none;
@@ -1255,13 +1256,25 @@ body:has(.reader) #app {
 }
 
 .vn {
-  font-family: var(--font-ui);
-  font-size: 0.58em;
-  font-weight: 600;
+  font-family: var(--font-read);
+  font-size: 0.6em;
+  font-weight: 400;
   color: var(--text-3);
-  vertical-align: 0.5em;
+  vertical-align: 0.55em;
   line-height: 0;
-  margin: 0 0.25em 0 0.15em;
+  margin: 0 0.3em 0 0.35em;
+}
+
+/* "SENHOR" da Bíblia em versalete, como nas Bíblias impressas */
+.sc {
+  font-variant: small-caps;
+  letter-spacing: 0.02em;
+}
+
+/* telas de leitura: margem lateral um pouco maior */
+.screen.reader,
+.screen.chapter {
+  padding-inline: 6px;
 }
 
 /* número grande do início do capítulo */
@@ -3371,8 +3384,8 @@ img.tri-capa:not(.capa-ok),
 .reading.licao ul,
 .reading.licao ol {
   font-family: var(--font-read);
-  font-size: calc(17px * var(--read-scale));
-  line-height: 1.75;
+  font-size: calc(18px * var(--read-scale));
+  line-height: 1.85;
   padding-left: 1.3em;
   margin: 0 0 1em;
 }
@@ -3394,8 +3407,8 @@ img.tri-capa:not(.capa-ok),
   box-shadow: var(--shadow);
   font-family: var(--font-read);
   font-style: italic;
-  font-size: calc(17px * var(--read-scale));
-  line-height: 1.7;
+  font-size: calc(18px * var(--read-scale));
+  line-height: 1.8;
   color: var(--text-2);
 }
 

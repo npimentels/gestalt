@@ -1,6 +1,6 @@
-import '@fontsource/literata/latin-400.css';
-import '@fontsource/literata/latin-400-italic.css';
-import '@fontsource/literata/latin-600.css';
+import '@fontsource/noto-serif/latin-400.css';
+import '@fontsource/noto-serif/latin-400-italic.css';
+import '@fontsource/noto-serif/latin-600.css';
 import './styles/main.css';
 
 import { App } from '@capacitor/app';

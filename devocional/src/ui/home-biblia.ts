@@ -2,7 +2,7 @@ import { carregarTextoLivro, formatarRef, livroPorId, type PosBiblia } from '../
 import { quandoFoi, type ISODate } from '../core/dates';
 import { textoDoVersiculo, versiculoDoDia, type VersiculoComTexto } from '../core/versiculo-dia';
 import { citar } from '../core/content';
-import { esc, html } from './dom';
+import { esc, html, textoBiblico } from './dom';
 import { icons } from './icons';
 
 export interface DadosPainel {
@@ -27,7 +27,7 @@ export function versiculoDoDiaHTML(v: VersiculoComTexto | null): string {
     <button type="button" class="card vday" data-vdia="${v.livro}.${v.cap}.${v.versos[0]}"
       aria-label="Versículo do dia, ${esc(v.referencia)}. Abrir na Bíblia">
       <span class="dash-label">${icons.sun} Versículo do dia</span>
-      <span class="vday-text">${esc(citar(v.texto))}</span>
+      <span class="vday-text">${textoBiblico(citar(v.texto))}</span>
       <span class="vday-foot">
         <span class="vday-ref">${esc(v.referencia)}</span>
         <span class="vday-open">Ler capítulo ${icons.chevronRight}</span>

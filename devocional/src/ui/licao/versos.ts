@@ -1,7 +1,7 @@
 /** Toque num versículo da lição: o trecho na Bíblia do app (sem internet), com "Abrir capítulo". */
 import { carregarTextoLivro, livroPorId, type TextoLivro } from '../../core/biblia';
 import { livrosDaChave, trechosDaChave, type Trecho } from '../../core/licao';
-import { esc } from '../dom';
+import { esc, textoBiblico } from '../dom';
 import { abrirFolha } from '../folha';
 import { icons } from '../icons';
 import { abrirComRetorno, type Rota } from '../router';
@@ -63,7 +63,7 @@ export async function abrirVersos(chave: string, titulos: string[] | undefined, 
         .slice(0, MAX_VERSOS)
         .map((x, i) => {
           const novoCap = i > 0 && x.cap !== vs[i - 1].cap;
-          return `${novoCap ? `<span class="vf-cap">Capítulo ${x.cap}</span>` : ''}<span class="vf-v"><sup>${x.v}</sup>${esc(x.txt)}</span> `;
+          return `${novoCap ? `<span class="vf-cap">Capítulo ${x.cap}</span>` : ''}<span class="vf-v"><sup>${x.v}</sup>${textoBiblico(x.txt)}</span> `;
         })
         .join('');
       return `

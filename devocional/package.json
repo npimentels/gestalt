@@ -1,7 +1,7 @@
 {
   "name": "devocional",
   "private": true,
-  "version": "1.4.1",
+  "version": "1.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -26,6 +26,6 @@
     "@capacitor/share": "^9.0.2",
     "@capacitor/splash-screen": "^9.0.2",
     "@capacitor/status-bar": "^9.0.2",
-    "@fontsource/literata": "^5.3.1"
+    "@fontsource/noto-serif": "^5.3.1"
   }
 }

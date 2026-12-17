@@ -1,7 +1,7 @@
 # Devocional
 
 App pessoal de leitura diária de devocionais. Vite + TypeScript (sem framework de UI) + Capacitor (Android).
-Devocionais e Bíblia 100% offline: sem login, sem backend. A fonte de leitura (Literata) vem embutida no app.
+Devocionais e Bíblia 100% offline: sem login, sem backend. A fonte de leitura (Noto Serif) vem embutida no app; os textos de leitura (devocional, lição e Bíblia) usam 19 px, entrelinha 1,9, alinhamento à esquerda sem quebra automática de palavras, e "SENHOR" da Bíblia em versalete.
 A única parte que usa a rede é a **Escola Sabatina** (ver abaixo), e ela também funciona offline depois do primeiro download.
 
 ## Rodar no navegador

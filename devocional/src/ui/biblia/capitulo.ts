@@ -15,7 +15,7 @@ import {
 import { todayISO } from '../../core/dates';
 import { comentarNaBiblia, grifar, removerGrifo, setBibliaPos, state } from '../../core/state';
 import { abrirEditor } from '../anotar';
-import { copiar, esc, html } from '../dom';
+import { copiar, esc, html, textoBiblico } from '../dom';
 import { toast } from '../feedback';
 import { icons } from '../icons';
 import { registrarCamada } from '../layers';
@@ -108,7 +108,7 @@ export function capituloView(id: string, cap: number, verso?: number): View {
                       .map((v) => {
                         const g = state.grifos[chaveVerso(id, cap, v)];
                         const num = v === 1 ? `<span class="vn vn-1">1</span>` : `<sup class="vn">${v}</sup>`;
-                        return `<span class="vs" data-v="${v}">${num}<span class="vs-txt${g ? ` hl-${g.cor}` : ''}">${esc(versos[v - 1])}</span></span>`;
+                        return `<span class="vs" data-v="${v}">${num}<span class="vs-txt${g ? ` hl-${g.cor}` : ''}">${textoBiblico(versos[v - 1])}</span></span>`;
                       })
                       .join(' ')}</p>`,
                 )

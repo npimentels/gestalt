@@ -1,6 +1,11 @@
 export const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) =>
   root.querySelector<T & Element>(sel) as T | null;
 
+/** Texto bíblico escapado, com "SENHOR" em versalete (classe .sc). */
+export function textoBiblico(s: string): string {
+  return esc(s).replace(/\bSENHOR\b/g, '<span class="sc">Senhor</span>');
+}
+
 export function esc(s: string): string {
   return s
     .replace(/&/g, '&amp;')
