@@ -99,9 +99,21 @@ export function ajustarSelecao(texto: string, ini: number, fim: number): { ini: 
 let seq = 0;
 export const novoIdMarca = (agora = Date.now()) => `${agora.toString(36)}${(seq++ % 1296).toString(36).padStart(2, '0')}`;
 
+/** Pedaço [ini, fim) de um grifo antigo sem os espaços das pontas, ou null se não sobrar texto. */
+function pedaco(texto: string, m: MarcaLicao, ini: number, fim: number, id: string, comNota: boolean): MarcaLicao | null {
+  while (ini < fim && /\s/.test(texto[ini])) ini++;
+  while (fim > ini && /\s/.test(texto[fim - 1])) fim--;
+  if (fim <= ini || !LETRA.test(texto.slice(ini, fim))) return null;
+  const { nota, ...resto } = m;
+  return { ...resto, id, ini, fim, texto: texto.slice(ini, fim), ...(comNota && nota ? { nota } : {}) };
+}
+
 /**
- * Grifa [ini, fim) no texto do dia. Grifos que se cruzam ou encostam no novo são juntados a ele
- * (o trecho vira a união, a cor é a nova e os comentários são somados).
+ * Grifa [ini, fim) no texto do dia.
+ * - Grifo da mesma cor que se sobrepõe ao novo é juntado a ele (o trecho vira a união; comentários somados).
+ * - Grifo de outra cor perde só a parte que o novo cobre: o resto continua com a cor dele (se o novo cair no
+ *   meio, ele vira dois pedaços). Se o novo cobrir o antigo inteiro, o comentário do antigo passa para o novo.
+ * - Grifos que só encostam no novo (ex.: fim de um parágrafo e começo do seguinte) ficam separados.
  */
 export function grifarTrecho(
   dia: AnotacoesDia | undefined,
@@ -118,18 +130,37 @@ export function grifarTrecho(
   let { ini: a, fim: b } = sel;
   const notas: string[] = [];
   const ficam: MarcaLicao[] = [];
-  const juntadas: MarcaLicao[] = [];
-  for (const m of atual.marcas) {
-    if (m.ini <= b && m.fim >= a) {
-      a = Math.min(a, m.ini);
-      b = Math.max(b, m.fim);
-      if (m.nota) notas.push(m.nota);
-      juntadas.push(m);
-    } else ficam.push(m);
+  let herdado: string | undefined;
+  // 1º: junta os da mesma cor que se sobrepõem (o trecho cresce, e pode alcançar outros)
+  let resto = atual.marcas;
+  for (let mudou = true; mudou; ) {
+    mudou = false;
+    const prox: MarcaLicao[] = [];
+    for (const m of resto) {
+      if (m.cor === cor && m.ini < b && m.fim > a) {
+        a = Math.min(a, m.ini);
+        b = Math.max(b, m.fim);
+        if (m.nota) notas.push(m.nota);
+        herdado ??= m.id; // continua sendo "o mesmo" grifo
+        mudou = true;
+      } else prox.push(m);
+    }
+    resto = prox;
   }
-  if (juntadas.length) id = juntadas[0].id; // continua sendo "o mesmo" grifo
+  // 2º: os de outra cor perdem só a parte coberta pelo novo
+  for (const m of resto) {
+    if (!(m.ini < b && m.fim > a)) {
+      ficam.push(m);
+      continue;
+    }
+    const esq = m.ini < a ? pedaco(texto, m, m.ini, a, m.id, true) : null;
+    const dir = m.fim > b ? pedaco(texto, m, b, m.fim, esq ? novoIdMarca(agora) : m.id, !esq) : null;
+    if (esq) ficam.push(esq);
+    if (dir) ficam.push(dir);
+    if (!esq && !dir && m.nota) notas.push(m.nota);
+  }
   const nota = limparNota(notas.join('\n\n'));
-  const nova: MarcaLicao = { id, ini: a, fim: b, texto: texto.slice(a, b), cor, ...(nota ? { nota } : {}), em: agora };
+  const nova: MarcaLicao = { id: herdado ?? id, ini: a, fim: b, texto: texto.slice(a, b), cor, ...(nota ? { nota } : {}), em: agora };
   return { ...atual, marcas: ordenar([...ficam, nova]).slice(0, MARCAS_MAX), em: agora };
 }
 

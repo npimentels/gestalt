@@ -158,7 +158,9 @@ os dois juntos fazem um "dia completo". Os estudos entram no backup.
 
 No estudo do dia e no devocional dá para grifar tocando numa frase (como um versículo na Bíblia; vários toques
 somam frases) ou pressionando e arrastando um trecho livre, comentar cada grifo e escrever uma anotação livre
-("Minhas anotações", no fim do texto). Na Bíblia, o painel do versículo também tem "Comentar"; os comentários
+("Minhas anotações", no fim do texto; os grifos ficam só no próprio texto, sem lista repetida no fim). Grifar um trecho
+com outra cor por cima troca a cor só daquele pedaço; trechos vizinhos (como o fim de um parágrafo e o começo do
+seguinte) nunca se juntam. Na Bíblia, o painel do versículo também tem "Comentar"; os comentários
 aparecem como um balãozinho depois do versículo e em "Meus grifos". O grifo guarda a posição e o próprio trecho, então sobrevive a pequenas
 correções no texto. Grifos, anotações e comentários também entram no backup.
 

@@ -38,7 +38,7 @@ describe('ajustarSelecao', () => {
 });
 
 describe('grifarTrecho', () => {
-  it('cria, junta grifos que se cruzam e mantém os comentários', () => {
+  it('cria, junta grifos da mesma cor que se cruzam e mantém os comentários', () => {
     const [a, b] = pos('duas características');
     let d = grifarTrecho(undefined, TEXTO, a, b, 'amarelo', 1, 'g1')!;
     expect(d.marcas).toHaveLength(1);
@@ -46,9 +46,55 @@ describe('grifarTrecho', () => {
     d = comentarMarca(d, 'g1', '  importante  ', 2)!;
     expect(d.marcas[0].nota).toBe('importante');
     const [c, e] = pos('características que identificam');
-    d = grifarTrecho(d, TEXTO, c, e, 'verde', 3, 'g2')!;
+    d = grifarTrecho(d, TEXTO, c, e, 'amarelo', 3, 'g2')!;
     expect(d.marcas).toHaveLength(1);
-    expect(d.marcas[0]).toMatchObject({ id: 'g1', texto: 'duas características que identificam', cor: 'verde', nota: 'importante' });
+    expect(d.marcas[0]).toMatchObject({ id: 'g1', texto: 'duas características que identificam', cor: 'amarelo', nota: 'importante' });
+  });
+  it('outra cor por cima: o grifo antigo fica com a cor dele no que sobrou', () => {
+    const [a, b] = pos('duas características');
+    let d = comentarMarca(grifarTrecho(undefined, TEXTO, a, b, 'amarelo', 1, 'g1')!, 'g1', 'importante', 2)!;
+    const [c, e] = pos('características que identificam');
+    d = grifarTrecho(d, TEXTO, c, e, 'verde', 3, 'g2')!;
+    expect(d.marcas.map((m) => [m.texto, m.cor, m.nota])).toEqual([
+      ['duas', 'amarelo', 'importante'],
+      ['características que identificam', 'verde', undefined],
+    ]);
+  });
+  it('outra cor no meio de um grifo: ele vira dois pedaços com a cor original', () => {
+    const [a, b] = pos('duas características que identificam');
+    let d = grifarTrecho(undefined, TEXTO, a, b, 'azul', 1, 'g1')!;
+    const [c, e] = pos('características');
+    d = grifarTrecho(d, TEXTO, c, e, 'rosa', 2, 'g2')!;
+    expect(d.marcas.map((m) => [m.texto, m.cor])).toEqual([
+      ['duas', 'azul'],
+      ['características', 'rosa'],
+      ['que identificam', 'azul'],
+    ]);
+    expect(new Set(d.marcas.map((m) => m.id)).size).toBe(3);
+  });
+  it('fim de um parágrafo e começo do seguinte (texto encostado) ficam separados, cada um com sua cor', () => {
+    // no texto corrido os parágrafos são grudados: "...fim.Começo..."
+    const T = 'Primeiro parágrafo termina aqui.Segundo parágrafo começa assim.';
+    const p1 = T.indexOf('termina aqui.');
+    const p2 = T.indexOf('Segundo');
+    let d = grifarTrecho(undefined, T, p1, p2, 'amarelo', 1, 'a')!;
+    d = grifarTrecho(d, T, p2, T.indexOf(' começa'), 'azul', 2, 'b')!;
+    expect(d.marcas.map((m) => [m.texto, m.cor])).toEqual([
+      ['termina aqui.', 'amarelo'],
+      ['Segundo parágrafo', 'azul'],
+    ]);
+    // mesma cor encostada também não vira um grifo só
+    d = grifarTrecho(undefined, T, p1, p2, 'verde', 1, 'a')!;
+    d = grifarTrecho(d, T, p2, T.indexOf(' começa'), 'verde', 2, 'b')!;
+    expect(d.marcas).toHaveLength(2);
+  });
+  it('cobrir um grifo de outra cor inteiro: o comentário dele passa para o novo', () => {
+    const [a, b] = pos('igreja');
+    let d = comentarMarca(grifarTrecho(undefined, TEXTO, a, b, 'azul', 1, 'x')!, 'x', 'ver isto', 2)!;
+    const [c, e] = pos('a igreja do tempo');
+    d = grifarTrecho(d, TEXTO, c, e, 'verde', 3, 'y')!;
+    expect(d.marcas).toHaveLength(1);
+    expect(d.marcas[0]).toMatchObject({ texto: 'a igreja do tempo', cor: 'verde', nota: 'ver isto' });
   });
   it('grifos separados ficam em ordem', () => {
     const [a, b] = pos('igreja');

@@ -4,7 +4,7 @@
  * - Pressionar e arrastar seleciona um trecho livre.
  * - Com algo selecionado, o painel de baixo oferece cores, comentar e copiar.
  * - Tocar num trecho grifado abre o mesmo painel para trocar a cor, comentar ou apagar.
- * - "Minhas anotações", no fim do texto: anotação livre do dia e a lista de trechos grifados.
+ * - "Minhas anotações", no fim do texto: a anotação livre do dia (os grifos ficam só no próprio texto).
  */
 import { CORES_GRIFO, NOME_COR, type CorGrifo } from '../core/biblia';
 import {
@@ -20,7 +20,7 @@ import {
   type AnotacoesDia,
   type MarcaLicao,
 } from '../core/licao-notas';
-import { copiar, esc, reducedMotion } from './dom';
+import { copiar, esc } from './dom';
 import { toast } from './feedback';
 import { abrirFolha } from './folha';
 import { icons } from './icons';
@@ -163,7 +163,6 @@ export function ligarAnotacoes(opts: {
 
   function secaoHTML(): string {
     const d = dia();
-    const achadas = new Set(localizadas().map((m) => m.id));
     const marcas = d?.marcas ?? [];
     const nota = d?.nota
       ? `<button type="button" class="anot-nota" data-nota-dia>
@@ -174,20 +173,9 @@ export function ligarAnotacoes(opts: {
           <span class="anot-ic">${icons.pencil}</span>
           <span><b>Escrever uma anotação</b><small>Uma lição, uma oração, um propósito. Só você vê.</small></span>
         </button>`;
+    // os trechos grifados e comentados ficam só no próprio texto (sem lista repetida aqui embaixo)
     const lista = marcas.length
-      ? `<div class="anot-lista">${marcas
-          .map(
-            (m) => `
-            <button type="button" class="anot-item" data-ir-marca="${esc(m.id)}">
-              <i class="anot-cor sw-${m.cor}" aria-hidden="true"></i>
-              <span class="anot-b">
-                <span class="anot-q">“${esc(curto(m.texto, 160))}”</span>
-                ${m.nota ? `<span class="anot-c">${icons.nota}<span>${esc(m.nota)}</span></span>` : ''}
-                ${achadas.has(m.id) ? '' : '<span class="anot-perdida">Este trecho mudou no texto.</span>'}
-              </span>
-            </button>`,
-          )
-          .join('')}</div>`
+      ? ''
       : `<p class="anot-dica">${icons.highlight}<span>Toque numa frase para grifar ou comentar. Para um trecho livre, pressione uma palavra e arraste.</span></p>`;
     return `
       <p class="sec-t">Minhas anotações</p>
@@ -225,18 +213,6 @@ export function ligarAnotacoes(opts: {
       })
       .filter((x): x is string => !!x);
     return [...new Set(ids)];
-  }
-
-  function flash(id: string) {
-    const marks = leitura.querySelectorAll<HTMLElement>(`mark.lg[data-g="${CSS.escape(id)}"]`);
-    if (!marks.length) return false;
-    marks[0].scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-    marks.forEach((x) => {
-      x.classList.remove('lg-flash');
-      void x.offsetWidth;
-      x.classList.add('lg-flash');
-    });
-    return true;
   }
 
   function editarComentario(m: MarcaLicao) {
@@ -354,14 +330,6 @@ export function ligarAnotacoes(opts: {
     // seção "Minhas anotações"
     if (t.closest('[data-nota-dia]')) {
       editarNotaDia();
-      return true;
-    }
-    const ir = t.closest<HTMLElement>('[data-ir-marca]')?.dataset.irMarca;
-    if (ir) {
-      const m = marcaPorId(ir);
-      if (!m) return true;
-      if (flash(ir)) window.setTimeout(() => ligado && abrirSheet({ tipo: 'marca', id: ir }), reducedMotion() ? 0 : 450);
-      else editarComentario(m);
       return true;
     }
 
