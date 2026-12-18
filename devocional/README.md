@@ -158,6 +158,9 @@ Trimestres antigos são baixados quando abertos. As referências bíblicas da li
 Marcar o estudo do dia conta para a sequência (o foguinho), do mesmo jeito que o devocional: um dos dois acende o dia,
 os dois juntos fazem um "dia completo". Os estudos entram no backup.
 
+Os painéis que sobem de baixo (como o dos versículos citados na lição) acompanham o dedo: puxe para baixo para fechar
+(ou dê um peteleco); soltando antes, ele volta com uma molinha. O código fica em `src/ui/folha.ts`.
+
 No estudo do dia e no devocional dá para grifar tocando numa frase (como um versículo na Bíblia; vários toques
 somam frases) ou pressionando e arrastando um trecho livre, comentar cada grifo e escrever uma anotação livre
 ("Minhas anotações", no fim do texto; os grifos ficam só no próprio texto, sem lista repetida no fim). Grifar um trecho
