@@ -333,7 +333,7 @@ export function ligarAnotacoes(opts: {
       return true;
     }
 
-    if (!leitura.contains(t) || t.closest('[data-ref], a')) return false;
+    if (!leitura.contains(t) || t.closest('[data-ref], a, .licao-foto')) return false;
     // durante uma seleção por arrasto, o toque só a desfaz (quem cuida é o sistema)
     if (window.getSelection()?.isCollapsed === false) return false;
 

@@ -3533,12 +3533,116 @@ img.tri-capa:not(.capa-ok),
   color: var(--text);
 }
 
+.licao-foto {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 1em;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+  transition: scale 0.15s ease;
+}
+
+.licao-foto:active {
+  scale: 0.98;
+}
+
 .licao-img {
   display: block;
   max-width: 100%;
   height: auto;
   border-radius: 14px;
-  margin: 0 auto 1em;
+}
+
+.licao-img.foto-escondida {
+  visibility: hidden;
+}
+
+/* selinho no canto: dá para ampliar */
+.licao-foto-ic {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(20, 18, 15, 0.5);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.licao-img.foto-escondida + .licao-foto-ic {
+  opacity: 0;
+}
+
+/* ---------- foto ampliada ---------- */
+.foto-root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.foto-fundo {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 7, 6, 0.97);
+}
+
+.foto-img {
+  position: absolute;
+  max-width: none;
+  transform-origin: center;
+  will-change: transform;
+  -webkit-user-drag: none;
+}
+
+.foto-fechar {
+  position: absolute;
+  top: calc(var(--safe-top) + 12px);
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.foto-dica {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + 24px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.12);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.foto-root.open .foto-fechar,
+.foto-root.open .foto-dica {
+  opacity: 1;
+}
+
+.foto-root.open.dica-some .foto-dica {
+  opacity: 0;
 }
 
 .pergunta {

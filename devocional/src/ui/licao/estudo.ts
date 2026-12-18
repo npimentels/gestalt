@@ -14,6 +14,7 @@ import { avisoErroHTML, diaMesLongo, esqueletoHTML, nomeDoDia, rotuloDia } from 
 import { htmlDaLicao } from './html';
 import { ligarAnotacoes, type Anotador } from '../anotar';
 import { abrirVersos } from './versos';
+import { abrirFoto } from '../foto';
 
 const DIA_LONGO: Record<string, string> = {
   Domingo: 'Domingo', Segunda: 'Segunda-feira', Terça: 'Terça-feira', Quarta: 'Quarta-feira',
@@ -167,6 +168,11 @@ export function estudoView(q: string, l: string, d: string): View {
 
       el.onkeydown = (ev) => {
         if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        const foto = (ev.target as HTMLElement).closest('.licao-foto')?.querySelector<HTMLImageElement>('.licao-img');
+        if (foto) {
+          ev.preventDefault();
+          return abrirFoto(foto);
+        }
         const ref = (ev.target as HTMLElement).closest<HTMLElement>('[data-ref]')?.dataset.ref;
         if (!ref) return;
         ev.preventDefault();
@@ -189,6 +195,8 @@ export function estudoView(q: string, l: string, d: string): View {
           sugerirDirecao(dir < 0 ? 'voltar' : 'avancar');
           return trocarPara({ nome: 'estudo', q, l: nl, d: nd });
         }
+        const foto = t.closest('.licao-foto')?.querySelector<HTMLImageElement>('.licao-img');
+        if (foto) return abrirFoto(foto);
         if (t.closest('.lg-nota')) return void (await anotador?.tratarClique(ev));
         const ref = t.closest<HTMLElement>('[data-ref]')?.dataset.ref;
         if (ref) return void abrirVersos(ref, refs[ref], rota);

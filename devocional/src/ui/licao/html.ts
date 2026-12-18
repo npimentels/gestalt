@@ -17,6 +17,9 @@ const PERIGOSAS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'form
 const ICONE_PERGUNTA =
   '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/></svg>';
 
+const ICONE_AMPLIAR =
+  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg>';
+
 const CHAVE_VERSO = /^[\w,-]{1,300}$/;
 
 function limparNo(no: Node, doc: Document): Node | null {
@@ -71,7 +74,17 @@ function limparNo(no: Node, doc: Document): Node | null {
     img.loading = 'lazy';
     img.decoding = 'async';
     img.className = 'licao-img';
-    return img;
+    // tocar na imagem abre ela ampliada (ver ui/foto.ts)
+    const caixa = doc.createElement('span');
+    caixa.className = 'licao-foto';
+    caixa.setAttribute('role', 'button');
+    caixa.setAttribute('tabindex', '0');
+    caixa.setAttribute('aria-label', 'Ampliar imagem');
+    const ic = doc.createElement('span');
+    ic.className = 'licao-foto-ic';
+    ic.innerHTML = ICONE_AMPLIAR;
+    caixa.append(img, ic);
+    return caixa;
   }
 
   const novo = doc.createElement(tag);

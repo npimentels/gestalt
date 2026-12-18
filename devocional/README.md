@@ -158,6 +158,10 @@ Trimestres antigos são baixados quando abertos. As referências bíblicas da li
 Marcar o estudo do dia conta para a sequência (o foguinho), do mesmo jeito que o devocional: um dos dois acende o dia,
 os dois juntos fazem um "dia completo". Os estudos entram no backup.
 
+Tocar numa imagem da lição (como a do domingo na edição dos Jovens) abre ela ampliada: a foto cresce do lugar dela,
+amplia com dois dedos ou dois toques, anda com o dedo quando ampliada e volta ao lugar ao tocar fora, no X, no voltar
+do Android ou puxando para baixo (`src/ui/foto.ts`).
+
 Os painéis que sobem de baixo (como o dos versículos citados na lição) acompanham o dedo: puxe para baixo para fechar
 (ou dê um peteleco); soltando antes, ele volta com uma molinha. O código fica em `src/ui/folha.ts`.
 
