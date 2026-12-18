@@ -13,7 +13,7 @@ import type { View } from './view';
 import { jornadaHTML, mesDe, mudarMes, type MesVisto } from './jornada';
 import { abrirNome } from './nome';
 import { abrirSequencia } from './sequencia';
-import { abrirCardLicao, atualizarCardLicao, cardLicaoInicial } from './licao/card';
+import { abrirCardLicao, atualizarCardLicao, cardLicaoInicial, detalheLicao } from './licao/card';
 import { aoChegarNovidade, aoMudarDownload, andamentoDownload } from './licao/sincronizar';
 
 // Pergunta o nome só uma vez por abertura do app (e só se nunca perguntou).
@@ -26,6 +26,10 @@ function saudacaoHTML(): string {
 
 // Lembra se o foguinho já estava aceso, para animar só quando acende.
 let foguinhoAceso: { dia: ISODate; aceso: boolean } | null = null;
+
+/** Título de seção da tela inicial: ícone, nome e um detalhe à direita (ex.: "Adulto", "Lição 12"). */
+const tituloSecao = (icone: string, nome: string, detalhe: string, attr = '') =>
+  `<h2 class="sec-tit"><span class="sec-ic" aria-hidden="true">${icone}</span><span>${nome}</span><small ${attr}>${esc(detalhe)}</small></h2>`;
 
 function cardHTML(dev: Devocional | null, data: ISODate): string {
   if (!dev) {
@@ -109,13 +113,17 @@ export const homeView: View = {
             ).join('')}
           </div>
 
+          ${tituloSecao(icons.devocionais, 'Devocional de hoje', PUBLICO_LABEL[state.publico], 'data-sec-publico')}
           <article class="card dev-card" data-card>${cardHTML(dev, hoje)}</article>
 
+          ${tituloSecao(icons.licao, 'Escola Sabatina', detalheLicao(), 'data-sec-licao')}
           ${cardLicaoInicial()}
 
+          ${tituloSecao(icons.bible, 'Bíblia', painel.vdia ? 'Versículo do dia' : '')}
           ${versiculoDoDiaHTML(painel.vdia)}
           ${continuarBibliaHTML(painel.pos, hoje)}
 
+          ${tituloSecao(icons.flame, 'Sua jornada', '')}
           <section class="card journey" aria-label="Sua jornada" data-jornada>${jornadaHTML(hoje, mesVisto, animar)}</section>
         </section>`;
 
@@ -139,6 +147,8 @@ export const homeView: View = {
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', String(on));
       });
+      const pub = el.querySelector('[data-sec-publico]');
+      if (pub) pub.textContent = PUBLICO_LABEL[state.publico];
       const card = el.querySelector<HTMLElement>('[data-card]');
       if (!card) return;
       const livro = await carregarLivro(state.publico);

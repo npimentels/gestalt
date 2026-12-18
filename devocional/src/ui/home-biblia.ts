@@ -26,7 +26,6 @@ export function versiculoDoDiaHTML(v: VersiculoComTexto | null): string {
   return html`
     <button type="button" class="card vday" data-vdia="${v.livro}.${v.cap}.${v.versos[0]}"
       aria-label="Versículo do dia, ${esc(v.referencia)}. Abrir na Bíblia">
-      <span class="dash-label">${icons.sun} Versículo do dia</span>
       <span class="vday-text">${textoBiblico(citar(v.texto))}</span>
       <span class="vday-foot">
         <span class="vday-ref">${esc(v.referencia)}</span>
@@ -41,7 +40,6 @@ export function continuarBibliaHTML(p: DadosPainel['pos'], hoje: ISODate): strin
       <button type="button" class="card bcont is-empty" data-continuar-biblia>
         <span class="bcont-icon" aria-hidden="true">${icons.bible}</span>
         <span class="bcont-body">
-          <span class="dash-label">Bíblia</span>
           <span class="bcont-ref">Comece a ler a Bíblia</span>
           <span class="bcont-meta">O app guarda onde você parou.</span>
         </span>
@@ -54,7 +52,6 @@ export function continuarBibliaHTML(p: DadosPainel['pos'], hoje: ISODate): strin
     <button type="button" class="card bcont" data-continuar-biblia aria-label="Continuar lendo a Bíblia em ${esc(ref)}">
       <span class="bcont-icon" aria-hidden="true">${icons.bible}</span>
       <span class="bcont-body">
-        <span class="dash-label">Continue na Bíblia</span>
         <span class="bcont-ref">${esc(ref)}</span>
         ${p.trecho ? `<span class="bcont-snippet">${esc(p.trecho)}</span>` : ''}
         <span class="bcont-meta">${esc(quando)}</span>

@@ -57,7 +57,6 @@ export function jornadaHTML(hoje: ISODate, visto: MesVisto, animar = true): stri
 
   return `
     <div class="jn-head">
-      <h3>Sua jornada</h3>
       <div class="jn-mes">
         <button type="button" class="icon-btn" data-mes="-1" ${primeiro ? 'disabled' : ''} aria-label="Mês anterior">${icons.chevronLeft}</button>
         <span class="jn-mes-nome" aria-live="polite">${MESES[visto.mes - 1]}${anoTxt}</span>

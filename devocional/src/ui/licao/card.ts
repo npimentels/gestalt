@@ -9,6 +9,9 @@ import { carregarCapas } from './imagens';
 
 /** Último card desenhado: a tela inicial redesenha sem "piscar" enquanto confere os dados. */
 let ultimo = '';
+/** Detalhe do título da seção na tela inicial ("Lição 12"), do último card desenhado. */
+let detalhe = '';
+export const detalheLicao = () => detalhe;
 
 export const cardLicaoInicial = () =>
   ultimo ||
@@ -37,9 +40,7 @@ function htmlDaSemana(s: Semana): string {
   return `
     <button type="button" class="card es-card${feitoHoje ? ' feito' : ''}" data-es="${esc(alvo)}"
       aria-label="Escola Sabatina, lição ${num}: ${esc(hoje?.titulo ?? s.licao.titulo)}">
-      <span class="es-banner" style="--cor:${s.tri.cor}" ${s.licao.capa ? `data-capa="${esc(s.licao.capa)}" data-largura="720"` : ''}>
-        <span class="es-k">${icons.licao} Escola Sabatina · Lição ${num}</span>
-      </span>
+      <span class="es-banner" style="--cor:${s.tri.cor}" data-detalhe="Lição ${num}" ${s.licao.capa ? `data-capa="${esc(s.licao.capa)}" data-largura="720"` : ''}></span>
       <span class="es-body">
         <span class="es-t">${esc(hoje?.titulo ?? s.licao.titulo)}</span>
         <span class="es-m">${meta}</span>
@@ -72,6 +73,9 @@ export async function atualizarCardLicao(raiz: HTMLElement, ativo: () => boolean
   if (!ativo()) return;
   const atual = raiz.querySelector<HTMLElement>('[data-es]');
   if (!atual) return;
+  detalhe = /data-detalhe="([^"]*)"/.exec(html)?.[1] ?? '';
+  const sub = raiz.querySelector('[data-sec-licao]');
+  if (sub) sub.textContent = detalhe;
   if (html !== ultimo || atual.classList.contains('es-carregando')) {
     const novo = document.createRange().createContextualFragment(html).firstElementChild as HTMLElement;
     const estavaCarregando = atual.classList.contains('es-carregando');

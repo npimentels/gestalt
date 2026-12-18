@@ -4177,3 +4177,52 @@ mark.lg.lg-flash {
   line-height: 1.5;
   color: var(--text-3);
 }
+
+/* ==========================================================================
+   Tela inicial: título de cada seção (Devocional de hoje, Escola Sabatina, Bíblia, Sua jornada)
+   ========================================================================== */
+.sec-tit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 4px 12px;
+  font-family: var(--font-ui);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.pills + .sec-tit {
+  margin-top: 8px;
+}
+
+.sec-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.sec-ic svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sec-tit small {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+
+/* o mês da jornada fica à direita (o nome da seção já está no título) */
+.journey .jn-head {
+  justify-content: flex-end;
+}
