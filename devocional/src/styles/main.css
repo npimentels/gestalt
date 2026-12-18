@@ -4226,3 +4226,65 @@ mark.lg.lg-flash {
 .journey .jn-head {
   justify-content: flex-end;
 }
+
+/* ---------- Botão de tema na tela inicial (lua no claro, sol no escuro) ---------- */
+.head-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.tema-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text-2);
+  transition: transform 0.12s ease;
+}
+
+.tema-btn:active {
+  transform: scale(0.92);
+}
+
+.tema-btn > span {
+  grid-area: 1 / 1;
+  display: grid;
+  transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.tema-btn svg {
+  width: 21px;
+  height: 21px;
+}
+
+.tema-sol {
+  color: var(--accent);
+}
+
+:root:not([data-theme='dark']) .tema-sol,
+:root[data-theme='dark'] .tema-lua {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+
+/* troca de tema: cores mudam suavemente só durante a troca */
+.trocando-tema,
+.trocando-tema *,
+.trocando-tema *::before,
+.trocando-tema *::after {
+  transition:
+    background-color 0.4s ease,
+    color 0.4s ease,
+    border-color 0.4s ease,
+    fill 0.4s ease,
+    stroke 0.4s ease !important;
+}
+
+.trocando-tema .tema-btn > span {
+  transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.22, 0.8, 0.24, 1) !important;
+}

@@ -13,6 +13,7 @@ import type { View } from './view';
 import { jornadaHTML, mesDe, mudarMes, type MesVisto } from './jornada';
 import { abrirNome } from './nome';
 import { abrirSequencia } from './sequencia';
+import { alternarTema } from './theme';
 import { abrirCardLicao, atualizarCardLicao, cardLicaoInicial, detalheLicao } from './licao/card';
 import { aoChegarNovidade, aoMudarDownload, andamentoDownload } from './licao/sincronizar';
 
@@ -100,10 +101,15 @@ export const homeView: View = {
               <p class="greet-date">${capitalizar(weekday(hoje))}, ${formatDiaMes(hoje)}</p>
               <h1 class="greet" data-greet>${saudacaoHTML()}</h1>
             </div>
-            <button type="button" class="streak ${aceso ? 'lit' : ''}" data-streak
-              aria-label="Sequência de ${seq} ${seq === 1 ? 'dia seguido' : 'dias seguidos'}">
-              <span class="flame">${icons.flame}</span><span class="streak-n">${seq}</span>
-            </button>
+            <div class="head-acoes">
+              <button type="button" class="tema-btn" data-tema-btn aria-label="Trocar tema (claro ou escuro)">
+                <span class="tema-lua">${icons.moon}</span><span class="tema-sol">${icons.sun}</span>
+              </button>
+              <button type="button" class="streak ${aceso ? 'lit' : ''}" data-streak
+                aria-label="Sequência de ${seq} ${seq === 1 ? 'dia seguido' : 'dias seguidos'}">
+                <span class="flame">${icons.flame}</span><span class="streak-n">${seq}</span>
+              </button>
+            </div>
           </header>
 
           <div class="pills" role="tablist" aria-label="Público">
@@ -221,6 +227,7 @@ export const homeView: View = {
         return;
       }
       if (t.closest('[data-streak]')) abrirSequencia();
+      if (t.closest('[data-tema-btn]')) void alternarTema();
     };
 
     const unsub = subscribe(() => {

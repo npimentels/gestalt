@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { state, type Tema } from '../core/state';
+import { setTema, state, type Tema } from '../core/state';
 
 const mq = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -24,4 +24,18 @@ export function aplicarTema() {
 export function iniciarTema() {
   aplicarTema();
   mq.addEventListener('change', () => state.tema === 'auto' && aplicarTema());
+}
+
+/**
+ * Botão da tela inicial: troca entre claro e escuro (a partir do tema que está na tela, mesmo no "Auto").
+ * As cores mudam com uma transição curta, só durante a troca.
+ */
+export async function alternarTema() {
+  const proximo: Tema = resolver(state.tema) === 'dark' ? 'claro' : 'escuro';
+  const root = document.documentElement;
+  const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (suave) root.classList.add('trocando-tema');
+  await setTema(proximo);
+  aplicarTema();
+  if (suave) setTimeout(() => root.classList.remove('trocando-tema'), 450);
 }

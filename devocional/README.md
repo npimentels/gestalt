@@ -71,6 +71,7 @@ Um capítulo aberto por esses cards volta para a tela inicial (mesmo depois de a
 A tela inicial é dividida em seções com título (ícone amarelo, nome e um detalhe à direita):
 **Devocional de hoje** (Adulto/Jovem), **Escola Sabatina** (Lição N), **Bíblia** (versículo do dia e onde a
 leitura parou) e **Sua jornada**. O detalhe da lição vem do card da lição quando ele termina de carregar.
+No topo, ao lado do foguinho, um botão troca o tema (lua no claro, sol no escuro); o modo *Auto* fica no menu.
 
 A aba **Devocionais** (ícone de nascer do sol, `src/ui/devocionais.ts`) mostra o devocional de hoje, o progresso
 do mês ("12 de 16 dias lidos") e a lista do mês atual, de hoje até o dia 1º, em três abas: *Este mês*, *Favoritos*
