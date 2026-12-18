@@ -1,5 +1,5 @@
-import { icons } from './icons';
 import { abrirMenu } from './menu';
+import { navIcones } from './nav-icones';
 import { abaDe, trocarPara, type Rota } from './router';
 
 let nav: HTMLElement;
@@ -28,12 +28,16 @@ export function montarNav(): HTMLElement {
   nav = document.createElement('nav');
   nav.className = 'bottom-nav';
   nav.setAttribute('aria-label', 'Navegação principal');
-  nav.innerHTML = `
-    <button type="button" data-tab="home" aria-label="Início">${icons.home}</button>
-    <button type="button" data-tab="biblia" aria-label="Bíblia">${icons.bible}</button>
-    <button type="button" data-tab="licao" aria-label="Escola Sabatina">${icons.licao}</button>
-    <button type="button" data-tab="devocionais" aria-label="Devocionais">${icons.devocionais}</button>
-    <button type="button" data-tab="menu" aria-label="Menu" aria-haspopup="dialog">${icons.menu}</button>`;
+  // A aba aberta se alarga numa pílula com o nome; as outras mostram só o ícone.
+  const aba = (tab: keyof typeof navIcones, nome: string, extra = '') =>
+    `<button type="button" data-tab="${tab}" aria-label="${nome}"${extra}><span class="nv-ic">${navIcones[tab]}</span><span class="nv-nome" aria-hidden="true">${nome}</span></button>`;
+  nav.innerHTML = [
+    aba('home', 'Início'),
+    aba('biblia', 'Bíblia'),
+    aba('licao', 'Lição'),
+    aba('devocionais', 'Devocional'),
+    aba('menu', 'Menu', ' aria-haspopup="dialog"'),
+  ].join('');
   window.addEventListener('scroll', aoRolar, { passive: true });
   nav.addEventListener('click', (e) => {
     const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab;

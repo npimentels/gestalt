@@ -32,9 +32,13 @@
   --sw-azul: #6aa6ee;
   --sw-rosa: #ee8aa8;
 
-  --nav-bg: #141413;
-  --nav-fg: rgba(255, 255, 255, 0.55);
-  --nav-fg-on: #ffffff;
+  /* barra de baixo: acompanha o tema */
+  --nav-bg: rgba(255, 255, 255, 0.9);
+  --nav-borda: rgba(60, 48, 30, 0.08);
+  --nav-fg: #8f897e;
+  --nav-on: #b8700c;
+  --nav-pilula: #fbeedb;
+  --nav-sombra: 0 10px 30px rgba(70, 52, 24, 0.16), 0 2px 6px rgba(70, 52, 24, 0.07);
 
   --shadow: 0 1px 2px rgba(40, 32, 20, 0.04), 0 8px 24px rgba(40, 32, 20, 0.05);
   --shadow-nav: 0 10px 30px rgba(0, 0, 0, 0.22);
@@ -79,8 +83,12 @@
   --hl-azul: rgba(106, 166, 238, 0.32);
   --hl-rosa: rgba(238, 138, 168, 0.32);
 
-  --nav-bg: #050505;
-  --nav-fg: rgba(255, 255, 255, 0.5);
+  --nav-bg: rgba(34, 33, 30, 0.92);
+  --nav-borda: rgba(255, 255, 255, 0.08);
+  --nav-fg: #8d877c;
+  --nav-on: #f2ad48;
+  --nav-pilula: #3a2c17;
+  --nav-sombra: 0 12px 32px rgba(0, 0, 0, 0.55);
 
   --shadow: none;
   --shadow-nav: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.07);
@@ -1515,18 +1523,26 @@ body.sheet-open #app {
 
 /* ---------- Navegação inferior ---------- */
 .bottom-nav {
+  --mola: cubic-bezier(0.34, 1.5, 0.5, 1);
   position: fixed;
   z-index: 20;
   left: 50%;
   bottom: calc(var(--safe-bottom) + 16px);
   transform: translateX(-50%);
   display: flex;
-  gap: 4px;
+  gap: 2px;
   padding: 6px;
   border-radius: 999px;
   background: var(--nav-bg);
-  box-shadow: var(--shadow-nav);
-  transition: transform 0.34s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.25s ease, visibility 0s;
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: var(--nav-sombra), inset 0 0 0 1px var(--nav-borda);
+  transition:
+    transform 0.34s cubic-bezier(0.22, 0.8, 0.24, 1),
+    opacity 0.25s ease,
+    visibility 0s,
+    background-color 0.45s ease,
+    box-shadow 0.45s ease;
 }
 
 /* Recolhida: desce a altura dela + a margem + a área da barra de gestos do Android,
@@ -1542,18 +1558,92 @@ body.sheet-open .bottom-nav {
 }
 
 .bottom-nav button {
-  width: 60px;
-  height: 48px;
+  height: 50px;
+  padding: 0 14px;
   border-radius: 999px;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  gap: 0;
   color: var(--nav-fg);
-  transition: color 0.2s ease, background-color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 0.3s ease,
+    background-color 0.35s ease,
+    padding 0.5s var(--mola),
+    gap 0.5s var(--mola),
+    scale 0.15s ease;
+}
+
+.bottom-nav button:active {
+  scale: 0.92;
 }
 
 .bottom-nav button.active {
-  color: var(--nav-fg-on);
-  background: rgba(255, 255, 255, 0.13);
+  color: var(--nav-on);
+  background: var(--nav-pilula);
+  padding: 0 18px 0 15px;
+  gap: 8px;
+}
+
+.nv-ic {
+  display: grid;
+  place-items: center;
+}
+
+.bottom-nav .ni {
+  width: 25px;
+  height: 25px;
+  overflow: visible;
+}
+
+/* o ícone se enche com uma molinha ao abrir a aba */
+.ni .f,
+.ni .cut {
+  opacity: 0;
+  transform: scale(0.55);
+  transform-origin: 12px 13px;
+  transition: opacity 0.2s ease, transform 0.45s var(--mola);
+}
+
+.ni .cut {
+  stroke: var(--nav-pilula);
+}
+
+.ni .cut .fita {
+  fill: var(--nav-pilula);
+}
+
+.active .ni .f,
+.active .ni .cut {
+  opacity: 1;
+  transform: none;
+}
+
+.ni .raios {
+  transform-origin: 12px 17.5px;
+  transform: scale(0.8);
+  transition: transform 0.55s var(--mola);
+}
+
+.active .ni .raios {
+  transform: scale(1.12);
+}
+
+.nv-nome {
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  transition: max-width 0.5s var(--mola), opacity 0.25s ease;
+}
+
+.bottom-nav button.active .nv-nome {
+  max-width: 100px;
+  opacity: 1;
+  transition: max-width 0.5s var(--mola), opacity 0.3s ease 0.1s;
 }
 
 /* ---------- Menu lateral ---------- */
@@ -2512,10 +2602,6 @@ body {
 /* ==========================================================================
    Escola Sabatina
    ========================================================================== */
-.bottom-nav button {
-  width: 56px;
-}
-
 .ls {
   padding-bottom: 8px;
 }
